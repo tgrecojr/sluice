@@ -206,10 +206,17 @@ a line can report it.
   matching lines returns nothing rather than zero, and a log store that is down returns an
   error; neither may read as health.
 - 26 hours is one day plus room for a slow run and a late catch-up. The 15-minute hold keeps a
-  brief log-store error, or the minutes between a first deploy and its first run, from paging.
+  brief log-store error, or the minutes a catch-up run takes after a start, from paging.
 - **The rules read JSON.** They parse each line and match the `event` field, so the deployed
   container logs in the JSON format (`ENVIRONMENT=production`).
 - Its working is proved on the host, by stopping the container and receiving the page.
+- **It fires once on a first deployment, and that is expected.** If the tables are already
+  current when Sluice first starts (another system built them that day), no catch-up run is
+  needed, so no scheduler-started run exists until the next 07:05 UTC. The rule sees none and
+  fires after its hold, for up to a day. Silence it until the first scheduled run has
+  finished. It cannot recur afterwards: from then on a scheduled run is always inside the
+  26-hour window, and a container that was down long enough to leave the window finds stale
+  tables on start and catches up.
 
 ## Comparing two roots
 

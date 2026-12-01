@@ -40,7 +40,7 @@ scanning) are GitHub settings, not files; they are recorded in the design and ch
 
 ## Reference deployment
 
-- [x] **DELIVERY-DEPLOY-001**: `docs/deploy/compose.yaml` shall define one service that runs the image's default command with restart policy `unless-stopped`, mounts the bronze root read-only and the silver and gold roots read-write, sets `BRONZE_ROOT`, `SILVER_ROOT` and `GOLD_ROOT` to the mounted paths, and publishes no ports.
+- [x] **DELIVERY-DEPLOY-001**: `docs/deploy/compose.yaml` shall define one service that runs the image's default command with restart policy `unless-stopped`, mounts the bronze root read-only and the silver and gold roots read-write, sets `BRONZE_ROOT`, `SILVER_ROOT` and `GOLD_ROOT` to the mounted paths and `ENVIRONMENT` to `production`, and publishes no ports.
 - [x] **DELIVERY-DEPLOY-002**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice check failing" that fires when any `asset_check_failed` line from the `sluice` container is found, held for 10 minutes.
 - [x] **DELIVERY-DEPLOY-003**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice run failing" that fires when any `sluice_run_failed` line from the `sluice` container is found, with no hold period.
-- [x] **DELIVERY-DEPLOY-004**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice did not run" that fires when no `sluice_run_finished` line whose trigger is `schedule` or `catch_up` has been logged by the `sluice` container in the last 26 hours, with both its no-data state and its error state set to alerting.
+- [x] **DELIVERY-DEPLOY-004**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice did not run" that fires when no `sluice_run_finished` line whose trigger is `schedule` or `catch_up` has been logged by the `sluice` container in the last 26 hours, held for 15 minutes, with both its no-data state and its error state set to alerting.

@@ -208,6 +208,7 @@ def test_reference_compose():
     vols = {v.split(":")[1]: v for v in svc["volumes"]}
     env = svc["environment"]
     assert vols[env["BRONZE_ROOT"]].endswith(":ro")
+    assert env["ENVIRONMENT"] == "production"
     for name in ("SILVER_ROOT", "GOLD_ROOT"):
         assert not vols[env[name]].endswith(":ro")
 
@@ -239,3 +240,4 @@ def test_did_not_run_rule_treats_silence_and_errors_as_alerting():
     e = exprs(r)
     assert "sluice_run_finished" in e and "26h" in e and "schedule" in e and "catch_up" in e
     assert r["noDataState"] == "Alerting" and r["execErrState"] == "Alerting"
+    assert r["for"] == "15m"

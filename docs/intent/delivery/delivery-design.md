@@ -116,13 +116,14 @@ ships the reference that configuration is written from, under `docs/deploy/`:
 
 - **`compose.yaml`:** one container running `sluice schedule` with restart policy
   `unless-stopped`; `BRONZE_ROOT` mounted read-only, `SILVER_ROOT` and `GOLD_ROOT` read-write;
-  the three root variables and `ENVIRONMENT`; no ports and no secrets.
+  the three root variables and `ENVIRONMENT=production`, so the logs are JSON; no ports and no
+  secrets.
 - **`grafana-alerts.yaml`:** the three alert rules of the
   [runner design](../runner/runner-design.md), including the no-data and error handling of
   "Sluice did not run".
 
 Logs reach Loki through the host's existing container log collection, labelled with the
-container's name, `sluice`.
+container's name, `sluice`. The alert rules select that label and parse the JSON lines.
 
 ## Decisions & Alternatives
 

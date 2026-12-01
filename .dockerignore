@@ -1,3 +1,4 @@
+# @spec DELIVERY-IMAGE-005
 # Everything .gitignore excludes, plus what the image never needs.
 .env
 .env.*

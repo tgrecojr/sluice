@@ -1,0 +1,69 @@
+# syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# @spec DELIVERY-IMAGE-001, DELIVERY-IMAGE-002, DELIVERY-IMAGE-003, DELIVERY-IMAGE-004
+# Sluice: one image, one process. Build context is the repo root:
+#   docker build -t sluice .
+#
+# Stage 1: builder  - install the locked dependencies and the package with uv
+# Stage 2: runtime  - Chainguard distroless Python; no shell, no package manager
+
+# =============================================================================
+# Stage 1: Builder
+# =============================================================================
+FROM cgr.dev/chainguard/python:latest-dev@sha256:1689a3c901b8161dc118eca7fce9c0705fdd92c7b2ee373a27d229fcabe79fee AS builder
+
+USER root
+WORKDIR /app
+
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never
+
+# Dependency layer: only the lock and the manifest, so third-party dependencies cache
+# independently of source changes.
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
+
+# Source layer: install the package itself into the venv (not editable), so the runtime
+# needs the venv and nothing else.
+COPY README.md ./
+COPY src src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable
+
+# =============================================================================
+# Stage 2: Runtime (distroless)
+# =============================================================================
+FROM cgr.dev/chainguard/python:latest@sha256:996acbcf4149df29073e8063aa0fe504f548eb019c37b80828d1465f9dfdbb54
+
+# The commit this image was built from; reported by `sluice version` and in every run's
+# sluice_run_started line.
+ARG SLUICE_GIT_SHA=unknown
+
+LABEL org.opencontainers.image.title="sluice"
+LABEL org.opencontainers.image.description="Turns a personal health data lake into silver tables and gold marts"
+LABEL org.opencontainers.image.source="https://github.com/tgrecojr/sluice"
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PATH="/app/.venv/bin:$PATH" \
+    SLUICE_GIT_SHA="${SLUICE_GIT_SHA}"
+
+WORKDIR /app
+
+# The virtual environment holds the dependencies and the installed package source.
+COPY --chown=nonroot:nonroot --from=builder /app/.venv /app/.venv
+
+USER nonroot
+
+# Passes when the three lake roots are usable: a lost mount is the failure a
+# process-level check would miss. Runs the binary directly; there is no shell.
+HEALTHCHECK --interval=5m --timeout=15s --start-period=30s --retries=3 \
+    CMD ["sluice", "healthcheck"]
+
+# The Chainguard base image's ENTRYPOINT is `python`; replace it so CMD is a sluice command.
+ENTRYPOINT ["sluice"]
+
+# The scheduler: one full run each day at 07:05 UTC. It handles a stop request itself.
+CMD ["schedule"]

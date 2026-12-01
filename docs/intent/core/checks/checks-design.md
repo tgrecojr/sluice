@@ -52,8 +52,8 @@ and don't page.
   the wrapper logs the same `asset_check_failed` line and re-raises, so the runner still records
   the check as raised. A check that crashes on bad input is at least as page-worthy as one that
   fails cleanly.
-- **Every check is wrapped.** Registering a check with the runner applies `alerting_check`, so a
-  check cannot exist without it, and a WARN check that hits an ERROR condition (its table's
+- **Every check is wrapped.** Defining a check applies `alerting_check`, and the runner's registry
+  accepts only checks defined that way, so a check cannot exist without it, and a WARN check that hits an ERROR condition (its table's
   Parquet missing) pages too.
 
 The line is named `asset_check_failed`, and its field `asset`, because the alert rule and the

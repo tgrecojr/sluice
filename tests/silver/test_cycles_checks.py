@@ -1,0 +1,161 @@
+"""Recovery and strain: metadata, check failure cases, missing tables, freshness, jobs."""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from unittest.mock import patch
+
+import pytest
+
+from sluice.checks import Severity
+from sluice.config import settings
+from sluice.lake import connect
+from sluice.runner import build_tables
+from sluice.silver import recovery_checks, strain_checks
+from sluice.silver.recovery_tables import (
+    RECOVERY_PARQUET,
+    recovery_path,
+    silver_recovery,
+)
+from sluice.silver.strain_tables import STRAIN_PARQUET, silver_strain, strain_path
+
+pytestmark = pytest.mark.unit
+
+
+def _put(path: str, text: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as fh:
+        fh.write(text)
+
+
+@pytest.fixture
+def roots(tmp_path, monkeypatch):
+    bronze = tmp_path / "bronze"
+    rec = {
+        "cycle_id": 7,
+        "sleep_id": "s-7",
+        "created_at": "2026-06-11T11:00:00.000Z",
+        "updated_at": "2026-06-11T11:30:00.000Z",
+        "score_state": "SCORED",
+        "score": {"recovery_score": 60.0, "resting_heart_rate": 55.0},
+    }
+    _put(
+        str(bronze / "whoop/recovery/dt=2026-06-11/recovery_1700000000000_a.json"),
+        json.dumps({"records": [rec]}),
+    )
+    cyc = {
+        "id": 7,
+        "start": "2026-06-11T10:00:00.000Z",
+        "end": None,
+        "timezone_offset": "-04:00",
+        "updated_at": "2026-06-11T20:00:00.000Z",
+        "score_state": "SCORED",
+        "score": {"strain": 9.0, "kilojoule": 5000.0},
+    }
+    _put(
+        str(bronze / "whoop/cycle/dt=2026-06-11/cycle_1700000000000_a.json"),
+        json.dumps({"records": [cyc]}),
+    )
+    monkeypatch.setattr(settings, "bronze_root", str(bronze))
+    monkeypatch.setattr(settings, "silver_root", str(tmp_path / "silver"))
+
+
+@pytest.fixture
+def result(roots):
+    res = build_tables([silver_recovery, silver_strain])
+    assert res.success
+    return res
+
+
+# (checks module, unique check, range check, coverage check, parquet path, freshness check)
+TABLES = {
+    "recovery": (
+        recovery_checks,
+        "recovery_cycle_unique_nonnull",
+        "recovery_value_ranges",
+        "recovery_coverage_vs_bronze",
+        lambda: recovery_path(RECOVERY_PARQUET),
+        "silver_recovery_freshness",
+    ),
+    "strain": (
+        strain_checks,
+        "strain_cycle_unique_nonnull",
+        "strain_value_ranges",
+        "strain_coverage_vs_bronze",
+        lambda: strain_path(STRAIN_PARQUET),
+        "silver_strain_freshness",
+    ),
+}
+BAD_VALUE = {"recovery": ("hrv_rmssd_milli", 501.0), "strain": ("day_strain", 21.5)}
+
+
+def _rewrite(path: str, select: str) -> None:
+    tmp = path + ".rewrite.parquet"
+    con = connect()
+    con.execute(f"CREATE TABLE t AS SELECT * FROM read_parquet('{path}')")
+    con.execute(f"COPY ({select}) TO '{tmp}' (FORMAT parquet)")
+    os.replace(tmp, path)
+
+
+# @spec SILVER-CYCLES-RECOVERY-007, SILVER-CYCLES-STRAIN-006
+@pytest.mark.parametrize("node", ["silver_recovery", "silver_strain"])
+def test_build_result(result, node) -> None:
+    meta = result.results[node]
+    assert set(meta) == {"rows", "bronze_files", "path"}
+    assert meta["bronze_files"] == 1 and meta["rows"] >= 1
+
+
+# @spec SILVER-CYCLES-CHECKS-001, SILVER-CYCLES-CHECKS-004
+@pytest.mark.parametrize("table", TABLES)
+def test_unique_check_passes_then_fails_on_duplicate(result, table) -> None:
+    mod, unique, _, _, path, _ = TABLES[table]
+    assert getattr(mod, unique)().passed
+    _rewrite(path(), "SELECT * FROM t UNION ALL (SELECT * FROM t LIMIT 1)")
+    r = getattr(mod, unique)()
+    assert not r.passed and r.severity == Severity.ERROR
+
+
+# @spec SILVER-CYCLES-CHECKS-002, SILVER-CYCLES-CHECKS-005
+@pytest.mark.parametrize("table", TABLES)
+def test_range_check_passes_then_fails_out_of_bounds(result, table) -> None:
+    mod, _, ranges, _, path, _ = TABLES[table]
+    assert getattr(mod, ranges)().passed
+    col, value = BAD_VALUE[table]
+    _rewrite(path(), f"SELECT * REPLACE ({value} AS {col}) FROM t")
+    r = getattr(mod, ranges)()
+    assert not r.passed and r.severity == Severity.ERROR
+
+
+# @spec SILVER-CYCLES-CHECKS-003, SILVER-CYCLES-CHECKS-006
+@pytest.mark.parametrize("table", TABLES)
+def test_coverage_check_warns_when_silver_loses_rows(result, table) -> None:
+    mod, _, _, coverage, path, _ = TABLES[table]
+    assert getattr(mod, coverage)().passed
+    _rewrite(path(), "SELECT * FROM t WHERE false")
+    r = getattr(mod, coverage)()
+    assert not r.passed and r.severity == Severity.WARN
+    if table == "strain":
+        assert "distinct_days" in r.metadata
+
+
+# @spec SILVER-CYCLES-CHECKS-008, SILVER-CYCLES-CHECKS-009
+@pytest.mark.parametrize("checks", [recovery_checks.RECOVERY_CHECKS, strain_checks.STRAIN_CHECKS])
+def test_missing_table_fails_every_check_at_error_and_alerts(roots, checks) -> None:
+    with patch("sluice.checks.alerting._logger.error") as err:
+        for check in checks:
+            r = check()
+            assert not r.passed and r.severity == Severity.ERROR
+    assert err.call_count == len(checks)
+
+
+# @spec SILVER-CYCLES-CHECKS-007
+@pytest.mark.parametrize("table", TABLES)
+@pytest.mark.parametrize("age_h, passed", [(0, True), (35.5, True), (36.5, False)])
+def test_freshness_fails_past_36_hours(result, table, age_h, passed) -> None:
+    mod, *_, path, freshness = TABLES[table]
+    old = time.time() - age_h * 3600
+    os.utime(path(), (old, old))
+    r = getattr(mod, freshness)()
+    assert r.passed is passed and r.severity == Severity.ERROR

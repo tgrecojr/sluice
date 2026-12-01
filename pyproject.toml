@@ -1,3 +1,4 @@
+# @spec DELIVERY-DEPS-001, DELIVERY-DEPS-002, DELIVERY-DEPS-003
 [project]
 name = "sluice"
 version = "0.1.0.dev0"
@@ -11,13 +12,23 @@ dependencies = [
     "duckdb==2.0.1",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
+    "python-dotenv==1.2.4",
+    "python-json-logger==4.2.0",
+    # structlog renders tracebacks with rich. It is what lets the shared logger turn off
+    # local variables in them, so it is a real dependency, not an optional extra.
+    "rich==15.0.0",
     "structlog==26.1.0",
 ]
+
+[project.scripts]
+sluice = "sluice.cli:entry"
 
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
+    "pytest-env==1.8.8",
+    "pyyaml==6.0.4",
     "ruff==0.17.6",
 ]
 
@@ -42,8 +53,15 @@ select = ["E", "F", "I", "UP", "B", "W"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["unit: fast tests with no external services"]
+env = [
+    "BRONZE_ROOT=/tmp/sluice-test-bronze",
+    "SILVER_ROOT=/tmp/sluice-test-silver",
+    "GOLD_ROOT=/tmp/sluice-test-gold",
+]
 addopts = [
     "--strict-markers",
+    "--import-mode=importlib",
     "--tb=short",
     "--cov=sluice",
     "--cov-branch",

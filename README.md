@@ -12,8 +12,9 @@ It is one self-scheduling container with no UI, no database and no orchestrator.
 personal implementation built around one person's devices and questions, not a reusable
 product.
 
-**Status:** design in progress; no code yet. The tables are being ported from
-[grecohome-dagster](https://github.com/tgrecojr/grecohome-dagster).
+**Status:** built and tested; not yet deployed. The tables are ported from
+[grecohome-dagster](https://github.com/tgrecojr/grecohome-dagster), which still runs them
+until cutover.
 
 - Design: [`docs/high-level-design.md`](docs/high-level-design.md)
 - Why there is no orchestrator: [`docs/decisions/no-orchestrator.md`](docs/decisions/no-orchestrator.md)

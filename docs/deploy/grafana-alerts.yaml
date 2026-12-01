@@ -1,0 +1,105 @@
+# @spec DELIVERY-DEPLOY-002, DELIVERY-DEPLOY-003, DELIVERY-DEPLOY-004
+# Reference Grafana alert rules for Sluice (file provisioning format).
+#
+# Sluice has no alerting of its own: it logs fixed event names, and these rules turn them
+# into pages. Set `datasourceUid` to the host's Loki datasource and route the folder to
+# the Slack contact point. The stream selector assumes the container's logs are labelled
+# service_name="sluice".
+#
+# The trigger match is written to work with both log formats: `trigger=schedule` (console)
+# and `"trigger": "schedule"` (JSON).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: sluice
+    folder: Data platform
+    interval: 1m
+    rules:
+      - uid: sluice-check-failing
+        title: Sluice check failing
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: A Sluice check failed at ERROR severity, or raised.
+          description: >-
+            Search the sluice logs for asset_check_failed to see which check and table.
+            The sluice_check_result line with the same run_id carries the numbers.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="sluice"} |= "asset_check_failed" [5m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      - uid: sluice-run-failing
+        title: Sluice run failing
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: A Sluice run failed, crashed or timed out.
+          description: >-
+            The sluice_run_failed line gives the reason. Lines with the same run_id show
+            which table failed (sluice_table_failed) or which check raised.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="sluice"} |= "sluice_run_failed" [5m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      # The one alert that cannot depend on Sluice: a container that is stopped, cannot
+      # start or hangs logs nothing, so only the absence of a line can report it. It counts
+      # only runs the scheduler started, so a run by hand cannot hide a stopped scheduler.
+      # No data and query errors both alert: a stream with no matching lines returns nothing
+      # rather than zero, and a log store that is down must not read as health.
+      - uid: sluice-did-not-run
+        title: Sluice did not run
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          summary: No scheduled Sluice run has finished in the last 26 hours.
+          description: >-
+            Check that the sluice container is running and that its logs are reaching Loki.
+            On start it catches up by itself if the day's run was missed.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 93600, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: 'sum(count_over_time({service_name="sluice"} |= "sluice_run_finished" |~ "trigger\\W+(schedule|catch_up)" [26h]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }

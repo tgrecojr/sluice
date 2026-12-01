@@ -1,0 +1,24 @@
+# @spec DELIVERY-DEPLOY-001
+# Reference deployment for Sluice. The host's own configuration is written from this.
+#
+# One container, no ports, no secrets. The default command is `schedule`: one full run
+# each day at 07:05 UTC, with a catch-up run on start if the day's run was missed.
+#
+# By hand, against the running container:
+#   docker exec sluice sluice run                       # everything, now
+#   docker exec sluice sluice run --only silver_sleep   # one table and what reads it
+#   docker exec sluice sluice checks                    # every check, build nothing
+services:
+  sluice:
+    image: ghcr.io/tgrecojr/sluice:latest
+    container_name: sluice
+    restart: unless-stopped
+    environment:
+      BRONZE_ROOT: /data/bronze
+      SILVER_ROOT: /data/silver
+      GOLD_ROOT: /data/gold
+    volumes:
+      # Bronze is written by WearStream. Sluice only ever reads it.
+      - /opt/datalake/bronze:/data/bronze:ro
+      - /opt/datalake/silver:/data/silver
+      - /opt/datalake/gold:/data/gold

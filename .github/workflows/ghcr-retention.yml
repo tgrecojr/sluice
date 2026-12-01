@@ -1,0 +1,26 @@
+# @spec DELIVERY-CI-006
+name: GHCR retention
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'   # Mondays 06:00 UTC
+
+permissions:
+  packages: write
+  contents: read
+
+jobs:
+  prune:
+    name: Prune old GHCR versions
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ghcr-cleanup-${{ github.repository }}
+    steps:
+      - name: Prune GHCR (keep latest + 5 most recent tagged)
+        uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
+        with:
+          packages: sluice
+          keep-n-tagged: 5
+          exclude-tags: latest
+          delete-untagged: true

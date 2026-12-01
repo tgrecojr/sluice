@@ -10,7 +10,7 @@
 #   docker exec sluice sluice checks                    # every check, build nothing
 services:
   sluice:
-    image: ghcr.io/tgrecojr/sluice:latest@sha256:50151000d547490f4d1c029af6dfc3fab83bb6d47309f97e15798d0832b78b04
+    image: ghcr.io/tgrecojr/sluice:latest
     container_name: sluice
     restart: unless-stopped
     environment:

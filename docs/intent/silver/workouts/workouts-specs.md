@@ -1,8 +1,8 @@
 # Silver workouts — EARS specs
 
 Design: [workouts-design.md](workouts-design.md). Prefix `SILVER-WORKOUTS`. Facets: `GARMIN`
-(`silver_workouts`), `SPLITS` (`silver_workout_splits`), `WHOOP` (`silver_whoop_workouts`),
-`CHECKS`.
+(`silver_workouts`), `SPLITS` (`silver_workout_splits`), `SAMPLES` (`silver_workout_samples`),
+`SENSORS` (`silver_workout_sensors`), `WHOOP` (`silver_whoop_workouts`), `CHECKS`.
 
 ## Garmin activities table
 
@@ -12,6 +12,8 @@ Design: [workouts-design.md](workouts-design.md). Prefix `SILVER-WORKOUTS`. Face
 - [x] **SILVER-WORKOUTS-GARMIN-004**: If a Garmin activity's `activityId` is missing or JSON null, then `silver_workouts` shall leave it out; if it is present but not numeric, then `silver_workouts` shall keep the activity with `activity_id` null.
 - [x] **SILVER-WORKOUTS-GARMIN-005**: The `silver_workouts` table shall set `activity_date` to the date of the activity's `startTimeLocal` (its first 10 characters).
 - [x] **SILVER-WORKOUTS-GARMIN-006**: When `silver_workouts` is built, the system shall return `rows`, `bronze_files` and `path` as its build result.
+- [x] **SILVER-WORKOUTS-GARMIN-007**: The `silver_workouts` table shall set `avg_cadence_spm`, `max_cadence_spm`, `avg_stride_length_cm`, `avg_ground_contact_time_ms`, `avg_ground_contact_balance_left_pct`, `avg_vertical_oscillation_cm`, `avg_vertical_ratio_pct`, `avg_step_speed_loss_cmps` and `avg_step_speed_loss_pct` from the activity's `averageRunningCadenceInStepsPerMinute`, `maxRunningCadenceInStepsPerMinute`, `avgStrideLength`, `avgGroundContactTime`, `avgGroundContactBalance`, `avgVerticalOscillation`, `avgVerticalRatio`, `avgStepSpeedLoss` and `avgStepSpeedLossPercent` respectively, each null when the activity lacks the field and 0 when the field is 0.
+- [x] **SILVER-WORKOUTS-GARMIN-008**: The `silver_workouts` table shall order its columns as the workouts design's `silver_workouts` schema lists them, with the nine running-form columns after `device_id`.
 
 ## Garmin laps table
 
@@ -19,6 +21,27 @@ Design: [workouts-design.md](workouts-design.md). Prefix `SILVER-WORKOUTS`. Face
 - [x] **SILVER-WORKOUTS-SPLITS-002**: If a `garmin/activity_splits` bronze payload's `lapDTOs` is present but not an array, then the `silver_workout_splits` rebuild shall fail, leaving the existing table unchanged.
 - [x] **SILVER-WORKOUTS-SPLITS-003**: If a lap's payload `activityId` or its `lapIndex` is missing or JSON null, then `silver_workout_splits` shall leave the lap out; if either is present but not numeric, then `silver_workout_splits` shall keep the lap with that key null.
 - [x] **SILVER-WORKOUTS-SPLITS-004**: When `silver_workout_splits` is built, the system shall return `rows`, `bronze_files` and `path` as its build result.
+- [x] **SILVER-WORKOUTS-SPLITS-005**: The `silver_workout_splits` table shall set `avg_cadence_spm`, `max_cadence_spm`, `stride_length_cm`, `ground_contact_time_ms`, `ground_contact_balance_left_pct`, `vertical_oscillation_cm`, `vertical_ratio_pct`, `step_speed_loss_mps` and `step_speed_loss_pct` from the lap's `averageRunCadence`, `maxRunCadence`, `strideLength`, `groundContactTime`, `groundContactBalanceLeft`, `verticalOscillation`, `verticalRatio`, `stepSpeedLoss` and `stepSpeedLossPercent` respectively, each null when the lap lacks the field and 0 when the field is 0.
+- [x] **SILVER-WORKOUTS-SPLITS-006**: The `silver_workout_splits` table shall order its columns as the workouts design's `silver_workout_splits` schema lists them, with the nine running-form columns after `elevation_loss_m`.
+
+## Garmin samples table
+
+- [x] **SILVER-WORKOUTS-SAMPLES-001**: When `silver_workout_samples` is built, the system shall take each activity's samples from the `activityDetailMetrics` array of one `garmin/activity_details` capture, that activity's latest capture that has such an array (by fetch time in the bronze filename; a capture whose array is missing or null is ignored, one whose array is empty supplies no samples, and of captures that tie on fetch time exactly one is used), and write `{SILVER_ROOT}/workout_samples/silver_workout_samples.parquet` with one row per (`activity_id`, `sample_index`) holding the `silver_workout_samples` columns of the workouts design's schema, in that order.
+- [x] **SILVER-WORKOUTS-SAMPLES-002**: The `silver_workout_samples` table shall set `sample_index` to the sample's position in its payload's `activityDetailMetrics` array, counting from 1.
+- [x] **SILVER-WORKOUTS-SAMPLES-003**: The `silver_workout_samples` table shall take each value column from the element of the sample's `metrics` array at the `metricsIndex` (counting from 0) of the payload's `metricDescriptors` entry whose `key` is that column's descriptor key in the workouts design's schema, wherever that entry sits in `metricDescriptors`.
+- [x] **SILVER-WORKOUTS-SAMPLES-004**: If a `garmin/activity_details` payload has no `metricDescriptors` entry for a column's descriptor key (including when `metricDescriptors` is missing or null), the entry's `metricsIndex` is not a number, the sample's `metrics` is not an array or has no element at that index, or the element is not a number, then `silver_workout_samples` shall set that column null and keep the sample's row.
+- [x] **SILVER-WORKOUTS-SAMPLES-005**: The `silver_workout_samples` table shall set `sample_ts_gmt` from the `directTimestamp` value read as milliseconds since the Unix epoch, as a UTC timestamp without a zone.
+- [x] **SILVER-WORKOUTS-SAMPLES-006**: If a `garmin/activity_details` bronze payload's `activityDetailMetrics` is present but not an array, or it is an array and the payload's `metricDescriptors` is present but not an array, then the `silver_workout_samples` rebuild shall fail, leaving the existing table unchanged.
+- [x] **SILVER-WORKOUTS-SAMPLES-007**: If a `garmin/activity_details` payload's `activityId` is missing or JSON null, then `silver_workout_samples` shall leave its samples out; if it is present but not numeric, then `silver_workout_samples` shall keep them with `activity_id` null.
+- [x] **SILVER-WORKOUTS-SAMPLES-008**: When `silver_workout_samples` is built, the system shall return `rows`, `bronze_files` and `path` as its build result.
+
+## Garmin sensors table
+
+- [x] **SILVER-WORKOUTS-SENSORS-001**: When `silver_workout_sensors` is built, the system shall take each activity's sensors from the `metadataDTO.sensors` array of one `garmin/activity_summary` capture, that activity's latest capture that has such an array (by fetch time in the bronze filename; a capture whose array is missing or null is ignored, one whose array is empty supplies no rows, and of captures that tie on fetch time exactly one is used), and write `{SILVER_ROOT}/workout_sensors/silver_workout_sensors.parquet` with one row per (`activity_id`, `serial_number`) holding the `silver_workout_sensors` columns of the workouts design's schema, in that order.
+- [x] **SILVER-WORKOUTS-SENSORS-002**: When several entries of one `metadataDTO.sensors` array share a `serialNumber`, `silver_workout_sensors` shall write one row for them, taking each of `sku`, `fit_product_number`, `manufacturer`, `source_type` and `software_version` from an entry that has the field.
+- [x] **SILVER-WORKOUTS-SENSORS-003**: If a `garmin/activity_summary` bronze payload's `metadataDTO.sensors` is present but not an array, then the `silver_workout_sensors` rebuild shall fail, leaving the existing table unchanged.
+- [x] **SILVER-WORKOUTS-SENSORS-004**: If a sensor entry's `serialNumber` or its payload's `activityId` is missing or JSON null, then `silver_workout_sensors` shall leave the entry out; if either is present but not numeric, then `silver_workout_sensors` shall keep the entry with that key null.
+- [x] **SILVER-WORKOUTS-SENSORS-005**: When `silver_workout_sensors` is built, the system shall return `rows`, `bronze_files` and `path` as its build result.
 
 ## Whoop workouts table
 
@@ -40,6 +63,13 @@ Design: [workouts-design.md](workouts-design.md). Prefix `SILVER-WORKOUTS`. Face
 - [x] **SILVER-WORKOUTS-CHECKS-007**: The `whoop_workout_unique_nonnull` check shall fail at ERROR severity when `workout_id` has a duplicate or a null, or `workout_date` has a null.
 - [x] **SILVER-WORKOUTS-CHECKS-008**: The `whoop_workout_value_ranges` check shall fail at ERROR severity when any non-null `strain` is outside 0–21, `avg_heart_rate` or `max_heart_rate` is outside 20–240, or `kilojoules` or `distance_m` is below 0.
 - [x] **SILVER-WORKOUTS-CHECKS-009**: The `whoop_workout_coverage_vs_bronze` check shall fail at WARN severity when `silver_whoop_workouts`' row count is less than the number of distinct `id` values in `whoop/workout` bronze, and shall report the number of distinct `sport_name` values.
-- [x] **SILVER-WORKOUTS-CHECKS-010**: The `silver_workouts_freshness`, `silver_workout_splits_freshness` and `silver_whoop_workouts_freshness` checks shall each fail at ERROR severity when their table's Parquet file was last modified more than 36 hours before the check runs.
-- [x] **SILVER-WORKOUTS-CHECKS-011**: If a workouts table's Parquet doesn't exist, then every check on that table shall fail at ERROR severity.
-- [x] **SILVER-WORKOUTS-CHECKS-012**: The system shall wrap every workouts, splits and Whoop workouts check in `alerting_check`.
+- [x] **SILVER-WORKOUTS-CHECKS-010**: The `silver_workouts_freshness`, `silver_workout_splits_freshness`, `silver_workout_samples_freshness`, `silver_workout_sensors_freshness` and `silver_whoop_workouts_freshness` checks shall each fail at ERROR severity when their table's Parquet file was last modified more than 36 hours before the check runs.
+- [x] **SILVER-WORKOUTS-CHECKS-011**: If the Parquet of `silver_workouts`, `silver_workout_splits`, `silver_workout_samples`, `silver_workout_sensors` or `silver_whoop_workouts` doesn't exist, then every check on that table shall fail at ERROR severity.
+- [x] **SILVER-WORKOUTS-CHECKS-012**: The system shall wrap every check on `silver_workouts`, `silver_workout_splits`, `silver_workout_samples`, `silver_workout_sensors` and `silver_whoop_workouts` in `alerting_check`.
+- [x] **SILVER-WORKOUTS-CHECKS-013**: The `workouts_value_ranges` check shall fail at ERROR severity when any non-null `avg_cadence_spm` or `max_cadence_spm` is outside 0–300, `avg_stride_length_cm` is outside 0–500, `avg_ground_contact_time_ms` is outside 0–2,000, `avg_ground_contact_balance_left_pct` is outside 0–100, `avg_vertical_oscillation_cm` is outside 0–50, `avg_vertical_ratio_pct` is outside 0–100, `avg_step_speed_loss_cmps` is outside 0–500 or `avg_step_speed_loss_pct` is outside 0–100.
+- [x] **SILVER-WORKOUTS-CHECKS-014**: The `splits_value_ranges` check shall fail at ERROR severity when any non-null `avg_cadence_spm` or `max_cadence_spm` is outside 0–300, `stride_length_cm` is outside 0–500, `ground_contact_time_ms` is outside 0–2,000, `ground_contact_balance_left_pct` is outside 0–100, `vertical_oscillation_cm` is outside 0–50, `vertical_ratio_pct` is outside 0–100, `step_speed_loss_mps` is outside 0–5 or `step_speed_loss_pct` is outside 0–100.
+- [x] **SILVER-WORKOUTS-CHECKS-015**: The `samples_unique_nonnull` check shall fail at ERROR severity when (`activity_id`, `sample_index`) has a duplicate or either is null.
+- [x] **SILVER-WORKOUTS-CHECKS-016**: The `samples_value_ranges` check shall fail at ERROR severity when `sample_index` is below 1, or any non-null `heart_rate` is outside 0–240, `speed_mps`, `distance_m`, `elapsed_sec`, `duration_sec` or `moving_sec` is below 0, `cadence_spm` is outside 0–300, `stride_length_cm` is outside 0–500, `ground_contact_time_ms` is outside 0–2,000, `ground_contact_balance_left_pct` is outside 0–100, `vertical_oscillation_cm` is outside 0–50, `vertical_ratio_pct` is outside 0–100, `step_speed_loss_mps` is outside 0–5 or `step_speed_loss_pct` is outside 0–100.
+- [x] **SILVER-WORKOUTS-CHECKS-017**: The `samples_coverage_vs_bronze` check shall fail at WARN severity when `silver_workout_samples`' row count is less than the number of samples in the captures `silver_workout_samples` selects (one per activity: its latest capture that has an `activityDetailMetrics` array), and shall report the number of distinct activities.
+- [x] **SILVER-WORKOUTS-CHECKS-018**: The `sensors_unique_nonnull` check shall fail at ERROR severity when (`activity_id`, `serial_number`) has a duplicate or either is null.
+- [x] **SILVER-WORKOUTS-CHECKS-019**: The `sensors_coverage_vs_bronze` check shall fail at WARN severity when `silver_workout_sensors`' row count is less than the number of distinct numeric (`activityId`, `serialNumber`) pairs in the captures `silver_workout_sensors` selects (one per activity: its latest capture that has a `metadataDTO.sensors` array), and shall report the number of distinct activities.

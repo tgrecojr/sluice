@@ -12,12 +12,25 @@ from sluice.checks import CheckResult, Severity, check
 from sluice.checks.table_freshness import table_freshness_check
 from sluice.config import settings
 from sluice.lake import connect, list_payload_files
+from sluice.silver import workout_form as form
 from sluice.silver.workout_splits import bronze_lap_count_sql
 from sluice.silver.workout_splits_tables import (
     SPLITS_PARQUET,
     silver_workout_splits,
     splits_path,
 )
+
+_FORM_BOUNDS = {
+    "avg_cadence_spm": form.CADENCE_SPM,
+    "max_cadence_spm": form.CADENCE_SPM,
+    "stride_length_cm": form.STRIDE_LENGTH_CM,
+    "ground_contact_time_ms": form.GROUND_CONTACT_TIME_MS,
+    "ground_contact_balance_left_pct": form.PERCENT,
+    "vertical_oscillation_cm": form.VERTICAL_OSCILLATION_CM,
+    "vertical_ratio_pct": form.PERCENT,
+    "step_speed_loss_mps": form.STEP_SPEED_LOSS_MPS,
+    "step_speed_loss_pct": form.PERCENT,
+}
 
 
 def _missing(path: str) -> CheckResult:
@@ -55,10 +68,10 @@ def splits_lap_unique_nonnull() -> CheckResult:
     )
 
 
-# @spec SILVER-WORKOUTS-CHECKS-005
+# @spec SILVER-WORKOUTS-CHECKS-005, SILVER-WORKOUTS-CHECKS-014
 @check(table=silver_workout_splits, name="splits_value_ranges")
 def splits_value_ranges() -> CheckResult:
-    """Non-null metrics within plausible bounds (durations/distance ≥ 0, HR 0–240, lap ≥ 1)."""
+    """Non-null metrics within bounds (durations/distance ≥ 0, HR 0–240, lap ≥ 1, form)."""
     path = splits_path(SPLITS_PARQUET)
     if not os.path.exists(path):
         return _missing(path)
@@ -69,6 +82,7 @@ def splits_value_ranges() -> CheckResult:
         "(avg_hr IS NOT NULL AND (avg_hr < 0 OR avg_hr > 240))",
         "(max_hr IS NOT NULL AND (max_hr < 0 OR max_hr > 240))",
         "(lap_index IS NOT NULL AND lap_index < 1)",
+        *form.outside_clauses(_FORM_BOUNDS),
     ]
     bad = _scalar(f"SELECT count(*) FROM {_src(path)} WHERE {' OR '.join(clauses)}")
     return CheckResult(

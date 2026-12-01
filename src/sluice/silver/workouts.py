@@ -15,6 +15,11 @@ Notable fields: ``activityType.typeKey`` (running / cycling / yoga / …), ``dur
 non-distance sports), ``calories``, ``averageHR`` / ``maxHR`` (``averageHR`` is 0 for
 activities that don't record HR), and per-zone ``hrTimeInZone_1..5`` (present on a
 subset). All extracted null-safe.
+
+Running form (cadence, stride length, ground contact time and balance, vertical
+oscillation and ratio, step speed loss) is null wherever Garmin sent none: most of it
+needs a running-dynamics strap. ``avgStepSpeedLoss`` is centimetres per second here,
+against metres per second per lap and per sample.
 """
 
 from __future__ import annotations
@@ -39,7 +44,8 @@ def _activities_relation(payloads_sql: str) -> str:
 
 
 # @spec SILVER-WORKOUTS-GARMIN-001, SILVER-WORKOUTS-GARMIN-002, SILVER-WORKOUTS-GARMIN-003
-# @spec SILVER-WORKOUTS-GARMIN-004, SILVER-WORKOUTS-GARMIN-005
+# @spec SILVER-WORKOUTS-GARMIN-004, SILVER-WORKOUTS-GARMIN-005, SILVER-WORKOUTS-GARMIN-007
+# @spec SILVER-WORKOUTS-GARMIN-008
 def workouts_sql(files: list[str]) -> str:
     """Typed, deduped Garmin activities — one row per ``activityId``."""
     rel = _activities_relation(payloads_relation_sql(files))
@@ -65,6 +71,16 @@ def workouts_sql(files: list[str]) -> str:
             {json_num('a', 'hrTimeInZone_4')}                      AS hr_z4_sec,
             {json_num('a', 'hrTimeInZone_5')}                      AS hr_z5_sec,
             TRY_CAST({json_str('a', 'deviceId')} AS BIGINT)        AS device_id,
+            {json_num('a', 'averageRunningCadenceInStepsPerMinute')} AS avg_cadence_spm,
+            {json_num('a', 'maxRunningCadenceInStepsPerMinute')}   AS max_cadence_spm,
+            {json_num('a', 'avgStrideLength')}                     AS avg_stride_length_cm,
+            {json_num('a', 'avgGroundContactTime')}                AS avg_ground_contact_time_ms,
+            {json_num('a', 'avgGroundContactBalance')}
+                AS avg_ground_contact_balance_left_pct,
+            {json_num('a', 'avgVerticalOscillation')}              AS avg_vertical_oscillation_cm,
+            {json_num('a', 'avgVerticalRatio')}                    AS avg_vertical_ratio_pct,
+            {json_num('a', 'avgStepSpeedLoss')}                    AS avg_step_speed_loss_cmps,
+            {json_num('a', 'avgStepSpeedLossPercent')}             AS avg_step_speed_loss_pct,
             {_FETCHED_MS}                                          AS _fetched_ms
         FROM ({rel})
         WHERE {json_str('a', 'activityId')} IS NOT NULL

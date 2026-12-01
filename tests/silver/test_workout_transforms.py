@@ -153,3 +153,59 @@ def test_workouts_missing_id_dropped_non_numeric_id_kept_null(tmp_path) -> None:
     )
     ids = sorted((r["activity_id"] for r in _rows(root)), key=lambda x: (x is None, x))
     assert ids == [1, None]
+
+
+FORM = {
+    "averageRunningCadenceInStepsPerMinute": ("avg_cadence_spm", 181.5),
+    "maxRunningCadenceInStepsPerMinute": ("max_cadence_spm", 192.0),
+    "avgStrideLength": ("avg_stride_length_cm", 91.2),
+    "avgGroundContactTime": ("avg_ground_contact_time_ms", 247.3),
+    "avgGroundContactBalance": ("avg_ground_contact_balance_left_pct", 48.4),
+    "avgVerticalOscillation": ("avg_vertical_oscillation_cm", 7.6),
+    "avgVerticalRatio": ("avg_vertical_ratio_pct", 8.3),
+    "avgStepSpeedLoss": ("avg_step_speed_loss_cmps", 30.73),
+    "avgStepSpeedLossPercent": ("avg_step_speed_loss_pct", 10.83),
+}
+
+COLUMNS = [
+    "activity_id",
+    "activity_name",
+    "activity_type",
+    "activity_date",
+    "start_time_local",
+    "start_time_gmt",
+    "duration_sec",
+    "moving_duration_sec",
+    "elapsed_duration_sec",
+    "distance_m",
+    "calories",
+    "avg_hr",
+    "max_hr",
+    "hr_z1_sec",
+    "hr_z2_sec",
+    "hr_z3_sec",
+    "hr_z4_sec",
+    "hr_z5_sec",
+    "device_id",
+    *(col for col, _ in FORM.values()),
+]
+
+
+# @spec SILVER-WORKOUTS-GARMIN-007
+def test_workouts_running_form_null_when_absent_and_zero_kept(tmp_path) -> None:
+    root = str(tmp_path / "bronze")
+    strap = {**_activity(1), **{field: value for field, (_, value) in FORM.items()}}
+    watch_only = {**_activity(2), "averageRunningCadenceInStepsPerMinute": 0.0}
+    _write(root, "2026-01-15", 1_700_000_000000, [strap, watch_only])
+    by_id = {r["activity_id"]: r for r in _rows(root)}
+    for col, value in FORM.values():
+        assert by_id[1][col] == pytest.approx(value), col
+    assert by_id[2]["avg_cadence_spm"] == 0.0  # a zero stays a zero
+    assert all(by_id[2][col] is None for col, _ in list(FORM.values())[1:])
+
+
+# @spec SILVER-WORKOUTS-GARMIN-008
+def test_workouts_column_order(tmp_path) -> None:
+    root = str(tmp_path / "bronze")
+    _write(root, "2026-01-15", 1_700_000_000000, [_activity(1)])
+    assert list(_rows(root)[0]) == COLUMNS

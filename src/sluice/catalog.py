@@ -22,6 +22,10 @@ from sluice.silver.strain_tables import STRAIN_TABLES
 from sluice.silver.whoop_workouts_checks import WHOOP_WORKOUTS_CHECKS
 from sluice.silver.whoop_workouts_tables import WHOOP_WORKOUTS_TABLES
 from sluice.silver.workout_checks import WORKOUT_CHECKS
+from sluice.silver.workout_samples_checks import WORKOUT_SAMPLES_CHECKS
+from sluice.silver.workout_samples_tables import WORKOUT_SAMPLES_TABLES
+from sluice.silver.workout_sensors_checks import WORKOUT_SENSORS_CHECKS
+from sluice.silver.workout_sensors_tables import WORKOUT_SENSORS_TABLES
 from sluice.silver.workout_splits_checks import WORKOUT_SPLITS_CHECKS
 from sluice.silver.workout_splits_tables import WORKOUT_SPLITS_TABLES
 from sluice.silver.workout_tables import WORKOUT_TABLES
@@ -32,6 +36,8 @@ REGISTRY = Registry(
         SLEEP_TABLES
         + WORKOUT_TABLES
         + WORKOUT_SPLITS_TABLES
+        + WORKOUT_SAMPLES_TABLES
+        + WORKOUT_SENSORS_TABLES
         + WHOOP_WORKOUTS_TABLES
         + RECOVERY_TABLES
         + STRAIN_TABLES
@@ -44,6 +50,8 @@ REGISTRY = Registry(
         SLEEP_CHECKS
         + WORKOUT_CHECKS
         + WORKOUT_SPLITS_CHECKS
+        + WORKOUT_SAMPLES_CHECKS
+        + WORKOUT_SENSORS_CHECKS
         + WHOOP_WORKOUTS_CHECKS
         + RECOVERY_CHECKS
         + STRAIN_CHECKS

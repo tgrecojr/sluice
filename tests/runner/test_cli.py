@@ -108,7 +108,7 @@ def test_run_and_checks_exit_0_or_1(lake, monkeypatch, outcome, code, command):
 
 # @spec RUNNER-SUP-001, RUNNER-SUP-003, RUNNER-RUN-001
 def test_a_real_run_over_empty_bronze_builds_every_table(lake):
-    """End to end through a real child process: an empty lake yields twelve empty tables."""
+    """End to end through a real child process: an empty lake yields every table, empty."""
     assert cli.main(["run"]) == 0
     built = sorted(
         os.path.relpath(os.path.join(dp, f), lake[layer])
@@ -123,6 +123,8 @@ def test_a_real_run_over_empty_bronze_builds_every_table(lake):
             "sleep/silver_sleep.parquet",
             "workouts/silver_workouts.parquet",
             "workout_splits/silver_workout_splits.parquet",
+            "workout_samples/silver_workout_samples.parquet",
+            "workout_sensors/silver_workout_sensors.parquet",
             "whoop_workouts/silver_whoop_workouts.parquet",
             "recovery/silver_recovery.parquet",
             "strain/silver_strain.parquet",

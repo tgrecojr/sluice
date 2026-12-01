@@ -68,8 +68,9 @@ before anything is built:
 A table name that is not registered is a usage error: nothing runs and the exit status is 2.
 
 Exit status: `0` the run succeeded (or the comparison matched, or the roots are usable); `1`
-the run failed (or the comparison differed, or a root is unusable); `2` a usage or
-configuration error.
+the run failed (or the comparison differed, or a root is unusable); `2` a usage error or an
+invalid registry. A missing lake root stops the process with status 1 before any command runs
+([runtime](../core/runtime/runtime-design.md)).
 
 ## Run sequence
 
@@ -113,6 +114,8 @@ with the invoking process as its supervisor.
   exits. Nothing pages: the catch-up rule reruns the work when the container starts again, and
   a redeploy that happens to land during a run should not wake anyone.
 - The child inherits the run id, so supervisor and child lines for one run share it.
+- The child tells the supervisor why it failed through its exit status: one value for a table
+  that failed or was skipped, another for a run where only a check raised.
 
 Because every table is written to a uniquely named temporary file and renamed into place, a run
 ended at any moment leaves each table either as it was or completely rebuilt, and a run started
@@ -157,7 +160,7 @@ run carries `run_id`: a UTC timestamp and a short random suffix, for example
 | `sluice_check_result` | INFO when passed, WARNING when not | A check returned a result | `layer`, `table`, `check`, `passed`, `severity`, `duration_s`, `metadata` |
 | `sluice_check_raised` | ERROR | A check raised | `layer`, `table`, `check`, `duration_s`, `error_type`, and the traceback |
 | `asset_check_failed` | ERROR | A failing ERROR check, or a check that raised (logged by `alerting_check`) | `check`, `asset` |
-| `sluice_run_finished` | INFO | The child completes both phases | `status` (`succeeded`, `failed`), `duration_s`, `tables_built`, `tables_failed`, `tables_skipped`, `checks_passed`, `checks_warned`, `checks_failed`, `checks_raised` |
+| `sluice_run_finished` | INFO | The child completes both phases | `status` (`succeeded`, `failed`), `trigger`, `command`, `duration_s`, `tables_built`, `tables_failed`, `tables_skipped`, `checks_passed`, `checks_warned`, `checks_failed`, `checks_raised` |
 | `sluice_run_failed` | ERROR | The supervisor sees a failed, crashed or timed-out run | `reason` (`table_failed`, `check_raised`, `timeout`, `crashed`), `exit_code` |
 | `sluice_run_interrupted` | WARNING | The supervisor was asked to stop during a run | none beyond `run_id` |
 
@@ -180,7 +183,7 @@ ship with this repository ([delivery](../delivery/delivery-design.md)).
 |---|---|---|
 | Sluice check failing | any `asset_check_failed` line | 10 minutes |
 | Sluice run failing | any `sluice_run_failed` line | immediately |
-| Sluice did not run | no `sluice_run_finished` line in the last 26 hours | immediately |
+| Sluice did not run | no `sluice_run_finished` line with trigger `schedule` or `catch_up` in the last 26 hours | immediately |
 
 **"Sluice did not run" is the one alert that cannot depend on Sluice.** A container that is
 stopped, cannot start, or hangs before its first log line emits nothing, so only the absence of
@@ -188,6 +191,9 @@ a line can report it.
 
 - It counts `sluice_run_finished` lines of either status. A run that completed and failed has
   already paged through "Sluice run failing".
+- **It counts only runs the scheduler started.** A run or a checks pass started by hand also
+  logs `sluice_run_finished`; counting those would let a hand run hide a scheduler that has
+  stopped.
 - **Missing data and query errors both count as alerting.** A query over a stream with no
   matching lines returns nothing rather than zero, and a log store that is down returns an
   error; neither may read as health.

@@ -1,0 +1,46 @@
+# Delivery — EARS specs
+
+Design: [delivery-design.md](delivery-design.md). Prefix `DELIVERY`. Facets: `DEPS`
+(dependencies and the cooldown), `RENOVATE`, `CI` (workflows), `IMAGE`, `DEPLOY` (the reference
+deployment and alert rules).
+
+Every spec here is about a file in this repository and is verified by a test that reads that
+file. The repository protections in the design (branch protection, merge settings, secret
+scanning) are GitHub settings, not files; they are recorded in the design and checked by hand.
+
+## Dependencies and the cooldown
+
+- [ ] **DELIVERY-DEPS-001**: Every runtime and development dependency declared in `pyproject.toml` shall be pinned to one exact version with `==`.
+- [ ] **DELIVERY-DEPS-002**: `pyproject.toml` shall set `exclude-newer` to `7 days` under `[tool.uv]`.
+- [ ] **DELIVERY-DEPS-003**: `pyproject.toml` shall declare `requires-python` as `>=3.15`, and no `requirements*.txt` file shall exist in the repository.
+
+## Renovate
+
+- [ ] **DELIVERY-RENOVATE-001**: `renovate.json` shall extend `github>chainringlabs/renovate-config`.
+- [ ] **DELIVERY-RENOVATE-002**: `renovate.json` shall contain a package rule matching the package `duckdb` that sets `automerge` to `false`.
+- [ ] **DELIVERY-RENOVATE-003**: `renovate.json` shall contain a package rule that puts every update of `cgr.dev/chainguard/python` in one group.
+
+## Workflows
+
+- [ ] **DELIVERY-CI-001**: The `test` workflow shall run on every pull request and contain a job named `test` that checks the lock matches `pyproject.toml` (`uv lock --check`), installs from the lock (`uv sync --frozen`), and runs `ruff check` and `pytest`.
+- [ ] **DELIVERY-CI-002**: Every action a workflow uses from outside this repository shall be referenced by a 40-character commit SHA.
+- [ ] **DELIVERY-CI-003**: The supply-chain workflow shall scan `uv.lock` with OSV-Scanner and the exported locked dependencies with `pip-audit` as steps whose failure fails the workflow, and shall run the Socket scan only when its secret is present and without failing the workflow when it errors.
+- [ ] **DELIVERY-CI-004**: The publish workflow shall run on a push to `main`, and its image build job shall require the supply-chain workflow to have succeeded.
+- [ ] **DELIVERY-CI-005**: The publish workflow shall build the image for `linux/amd64`, push it to `ghcr.io/tgrecojr/sluice` tagged `latest` and with the commit SHA, sign the pushed digest with cosign, and attest an SPDX SBOM and build provenance for that digest to the registry.
+- [ ] **DELIVERY-CI-006**: The retention workflow shall run weekly and on manual dispatch, and shall keep the `latest` tag and the five most recent tagged versions of the `sluice` package and delete untagged versions.
+- [ ] **DELIVERY-CI-007**: Every workflow shall declare its token permissions explicitly, granting write access only to the jobs that publish, sign or prune images.
+
+## The image
+
+- [ ] **DELIVERY-IMAGE-001**: The `Dockerfile` shall have a builder stage that installs from `uv.lock` and a runtime stage, based on a different image, that copies the virtual environment and package source from the builder.
+- [ ] **DELIVERY-IMAGE-002**: The runtime stage shall run as a non-root user, with `sluice` as its entry point and `schedule` as its default command.
+- [ ] **DELIVERY-IMAGE-003**: The runtime stage shall declare a health check that runs `sluice healthcheck`.
+- [ ] **DELIVERY-IMAGE-004**: The `Dockerfile` shall accept the git SHA as a build argument and set it in the runtime stage as the `SLUICE_GIT_SHA` environment variable, and the publish workflow shall pass the commit SHA as that argument.
+- [ ] **DELIVERY-IMAGE-005**: `.dockerignore` shall exclude `.git/`, `tests/`, `docs/`, `.venv/` and `.env` files.
+
+## Reference deployment
+
+- [ ] **DELIVERY-DEPLOY-001**: `docs/deploy/compose.yaml` shall define one service that runs the image's default command with restart policy `unless-stopped`, mounts the bronze root read-only and the silver and gold roots read-write, sets `BRONZE_ROOT`, `SILVER_ROOT` and `GOLD_ROOT` to the mounted paths, and publishes no ports.
+- [ ] **DELIVERY-DEPLOY-002**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice check failing" that fires when any `asset_check_failed` line from the `sluice` container is found, held for 10 minutes.
+- [ ] **DELIVERY-DEPLOY-003**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice run failing" that fires when any `sluice_run_failed` line from the `sluice` container is found, with no hold period.
+- [ ] **DELIVERY-DEPLOY-004**: `docs/deploy/grafana-alerts.yaml` shall define a rule "Sluice did not run" that fires when no `sluice_run_finished` line whose trigger is `schedule` or `catch_up` has been logged by the `sluice` container in the last 26 hours, with both its no-data state and its error state set to alerting.

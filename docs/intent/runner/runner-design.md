@@ -184,7 +184,7 @@ ship with this repository ([delivery](../delivery/delivery-design.md)).
 |---|---|---|
 | Sluice check failing | any `asset_check_failed` line | 10 minutes |
 | Sluice run failing | any `sluice_run_failed` line | immediately |
-| Sluice did not run | no `sluice_run_finished` line with trigger `schedule` or `catch_up` in the last 26 hours | immediately |
+| Sluice did not run | no `sluice_run_finished` line with trigger `schedule` or `catch_up` in the last 26 hours | 15 minutes |
 
 **"Sluice did not run" is the one alert that cannot depend on Sluice.** A container that is
 stopped, cannot start, or hangs before its first log line emits nothing, so only the absence of
@@ -198,7 +198,10 @@ a line can report it.
 - **Missing data and query errors both count as alerting.** A query over a stream with no
   matching lines returns nothing rather than zero, and a log store that is down returns an
   error; neither may read as health.
-- 26 hours is one day plus room for a slow run and a late catch-up.
+- 26 hours is one day plus room for a slow run and a late catch-up. The 15-minute hold keeps a
+  brief log-store error, or the minutes between a first deploy and its first run, from paging.
+- **The rules read JSON.** They parse each line and match the `event` field, so the deployed
+  container logs in the JSON format (`ENVIRONMENT=production`).
 - Its working is proved on the host, by stopping the container and receiving the page.
 
 ## Comparing two roots

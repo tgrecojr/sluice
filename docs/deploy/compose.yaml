@@ -17,6 +17,7 @@ services:
       BRONZE_ROOT: /data/bronze
       SILVER_ROOT: /data/silver
       GOLD_ROOT: /data/gold
+      ENVIRONMENT: production   # JSON log lines, which the alert rules parse
     volumes:
       # Bronze is written by WearStream. Sluice only ever reads it.
       - /opt/datalake/bronze:/data/bronze:ro

@@ -75,10 +75,15 @@ def new_run_id(now: datetime | None = None) -> str:
     return f"{now.astimezone(UTC):%Y%m%dT%H%M%SZ}-{secrets.token_hex(2)}"
 
 
-# @spec RUNNER-LOG-001
-def bind_run_id(run_id: str) -> None:
-    """Attach ``run_id`` to every line this process logs from now on."""
+# @spec RUNNER-LOG-001, RUNNER-LOG-009
+def bind_run_id(run_id: str, trigger: str | None = None) -> None:
+    """Attach ``run_id``, and ``trigger`` when given, to every line this process logs from now on.
+
+    The trigger on every line is what marks a run started by hand as such in the log.
+    """
     structlog.contextvars.bind_contextvars(run_id=run_id)
+    if trigger is not None:
+        structlog.contextvars.bind_contextvars(trigger=trigger)
 
 
 # @spec RUNNER-RUN-001, RUNNER-RUN-002, RUNNER-RUN-003, RUNNER-RUN-004

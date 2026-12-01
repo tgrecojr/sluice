@@ -69,7 +69,8 @@ belong to gold.
 - **Layout:** `{SILVER_ROOT}/<family>/<table>.parquet`. A table's source intermediates use a
   leading underscore (for example `sleep/_garmin.parquet`).
 - **No partitioning.** Each table is a whole-table rebuild reading every bronze partition. The
-  data is small (thousands of nights and days). Partition by year only if it grows. After a WearStream
+  data is small: thousands of nights and days, and under a million rows in the largest table
+  (`silver_workout_samples`), which rebuilds in seconds. Partition by year only if it grows. After a WearStream
   backfill, the affected tables are rebuilt by hand (`sluice run --only <table>`); there are no
   silver partitions to backfill.
 
@@ -112,7 +113,7 @@ time means moving the run time too. Gold is built in the same run, after silver.
 |---|---|---|---|
 | Sleep | [sleep/sleep-design.md](sleep/sleep-design.md) | `silver_sleep_garmin`, `silver_sleep_whoop`, `silver_sleep` | Specified (`SILVER-SLEEP`). The only two-source join; the other families are single-source reductions of the same shape |
 | Cycles | [cycles/cycles-design.md](cycles/cycles-design.md) | `silver_recovery`, `silver_strain` | Specified (`SILVER-CYCLES`) |
-| Workouts | [workouts/workouts-design.md](workouts/workouts-design.md) | `silver_workouts`, `silver_workout_splits`, `silver_whoop_workouts` | Specified (`SILVER-WORKOUTS`) |
+| Workouts | [workouts/workouts-design.md](workouts/workouts-design.md) | `silver_workouts`, `silver_workout_splits`, `silver_workout_samples`, `silver_workout_sensors`, `silver_whoop_workouts` | Specified (`SILVER-WORKOUTS`) |
 | Daily | [daily/daily-design.md](daily/daily-design.md) | `silver_daily`, `silver_body`, `silver_fitness` | Specified (`SILVER-DAILY`) |
 
 This parent doc owns no specs; each family's leaf owns its tables' specs.
@@ -127,7 +128,8 @@ projected, on purpose:
   config, not time series.
 - **Intraday series** (`heart_rates`, `steps_intraday`, intraday `stress`, `spo2`, `respiration`,
   `body_battery_events`, `daily_events`): heavy and high-resolution; their daily values are in
-  `silver_daily`. Projected only when a chart needs sub-daily resolution.
+  `silver_daily`. Projected only when a chart needs sub-daily resolution, as the series inside
+  an activity is (`silver_workout_samples`).
 - **Weekly rollups** (`weekly_steps`, `weekly_stress`, `weekly_intensity_minutes`): if wanted,
   derived in gold from `silver_daily` rather than projected.
 - **Garmin HRV and training readiness:** captured but always empty for this user's devices;
@@ -137,9 +139,9 @@ projected, on purpose:
   `weigh_ins`, which overlap `daily_weigh_ins`): deferred until wanted.
 - **Nutrition and hydration** (`nutrition_food_log`, `nutrition_meals`, `hydration`): deferred
   until wanted.
-- **Other activity detail** (`activity_details`, `activity_summary`, `activity_hr_zones`,
-  `activity_split_summaries`, typed splits, power zones, activity weather, exercise sets, gear):
-  per-activity detail beyond laps and the activity summary; deferred until wanted.
+- **Other activity detail** (`activity_hr_zones`, `activity_split_summaries`, typed splits, power
+  zones, activity weather, exercise sets, gear): per-activity detail beyond what the workouts
+  tables carry; deferred until wanted.
 - **Blood pressure:** built only if used. Menstrual and pregnancy collections are excluded from
   capture by the host's WearStream configuration; never projected.
 

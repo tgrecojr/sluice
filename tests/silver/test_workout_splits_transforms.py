@@ -155,3 +155,53 @@ def test_missing_lap_index_dropped_non_numeric_kept_null(tmp_path) -> None:
         key=lambda x: (x is None, x),
     )
     assert idx == [1, None]
+
+
+FORM = {
+    "averageRunCadence": ("avg_cadence_spm", 184.1),
+    "maxRunCadence": ("max_cadence_spm", 189.0),
+    "strideLength": ("stride_length_cm", 89.9),
+    "groundContactTime": ("ground_contact_time_ms", 247.7),
+    "groundContactBalanceLeft": ("ground_contact_balance_left_pct", 48.0),
+    "verticalOscillation": ("vertical_oscillation_cm", 7.65),
+    "verticalRatio": ("vertical_ratio_pct", 8.31),
+    "stepSpeedLoss": ("step_speed_loss_mps", 0.321),
+    "stepSpeedLossPercent": ("step_speed_loss_pct", 11.43),
+}
+
+COLUMNS = [
+    "activity_id",
+    "lap_index",
+    "lap_start_gmt",
+    "duration_sec",
+    "moving_duration_sec",
+    "distance_m",
+    "avg_speed_mps",
+    "max_speed_mps",
+    "avg_hr",
+    "max_hr",
+    "calories",
+    "elevation_gain_m",
+    "elevation_loss_m",
+    *(col for col, _ in FORM.values()),
+]
+
+
+# @spec SILVER-WORKOUTS-SPLITS-005
+def test_running_form_null_when_absent_and_zero_kept(tmp_path) -> None:
+    root = str(tmp_path / "bronze")
+    strap = {**_lap(1), **{field: value for field, (_, value) in FORM.items()}}
+    watch_only = {**_lap(2), "averageRunCadence": 0.0}
+    _write(root, 7, 1_700_000_000000, [strap, watch_only])
+    rows = _rows(root)
+    for col, value in FORM.values():
+        assert rows[(7, 1)][col] == pytest.approx(value), col
+    assert rows[(7, 2)]["avg_cadence_spm"] == 0.0  # a zero stays a zero
+    assert all(rows[(7, 2)][col] is None for col, _ in list(FORM.values())[1:])
+
+
+# @spec SILVER-WORKOUTS-SPLITS-006
+def test_column_order(tmp_path) -> None:
+    root = str(tmp_path / "bronze")
+    _write(root, 7, 1_700_000_000000, [_lap(1)])
+    assert list(_rows(root)[(7, 1)]) == COLUMNS

@@ -12,6 +12,7 @@ from sluice.checks import CheckResult, Severity, check
 from sluice.checks.table_freshness import table_freshness_check
 from sluice.config import settings
 from sluice.lake import connect, list_payload_files
+from sluice.silver import workout_form as form
 from sluice.silver.workout_tables import (
     WORKOUTS_PARQUET,
     silver_workouts,
@@ -28,6 +29,19 @@ _NONNEG_COLS = (
     "distance_m",
     "calories",
 )
+
+
+_FORM_BOUNDS = {
+    "avg_cadence_spm": form.CADENCE_SPM,
+    "max_cadence_spm": form.CADENCE_SPM,
+    "avg_stride_length_cm": form.STRIDE_LENGTH_CM,
+    "avg_ground_contact_time_ms": form.GROUND_CONTACT_TIME_MS,
+    "avg_ground_contact_balance_left_pct": form.PERCENT,
+    "avg_vertical_oscillation_cm": form.VERTICAL_OSCILLATION_CM,
+    "avg_vertical_ratio_pct": form.PERCENT,
+    "avg_step_speed_loss_cmps": form.STEP_SPEED_LOSS_CMPS,
+    "avg_step_speed_loss_pct": form.PERCENT,
+}
 
 
 def _missing(path: str) -> CheckResult:
@@ -65,10 +79,10 @@ def workouts_id_unique_nonnull() -> CheckResult:
     )
 
 
-# @spec SILVER-WORKOUTS-CHECKS-002
+# @spec SILVER-WORKOUTS-CHECKS-002, SILVER-WORKOUTS-CHECKS-013
 @check(table=silver_workouts, name="workouts_value_ranges")
 def workouts_value_ranges() -> CheckResult:
-    """Durations/distance/calories ≥ 0 and bounded; HR within 0–240 (0 = not recorded)."""
+    """Durations/distance/calories ≥ 0 and bounded; HR within 0–240; form within its bounds."""
     path = workouts_path(WORKOUTS_PARQUET)
     if not os.path.exists(path):
         return _missing(path)
@@ -76,6 +90,7 @@ def workouts_value_ranges() -> CheckResult:
     clauses.append("(duration_sec IS NOT NULL AND duration_sec >= 604800)")  # < 7 days
     clauses.append("(distance_m IS NOT NULL AND distance_m >= 1000000)")  # < 1000 km
     clauses += [f"({c} IS NOT NULL AND ({c} < 0 OR {c} > 240))" for c in ("avg_hr", "max_hr")]
+    clauses += form.outside_clauses(_FORM_BOUNDS)
     bad = _scalar(f"SELECT count(*) FROM {_src(path)} WHERE {' OR '.join(clauses)}")
     return CheckResult(
         passed=(bad == 0),

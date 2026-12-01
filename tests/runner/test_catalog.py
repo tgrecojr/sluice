@@ -12,6 +12,8 @@ EXPECTED = [
     ("silver_sleep", "silver", ("silver_sleep_garmin", "silver_sleep_whoop")),
     ("silver_workouts", "silver", ()),
     ("silver_workout_splits", "silver", ()),
+    ("silver_workout_samples", "silver", ()),
+    ("silver_workout_sensors", "silver", ()),
     ("silver_whoop_workouts", "silver", ()),
     ("silver_recovery", "silver", ()),
     ("silver_strain", "silver", ()),
@@ -33,8 +35,7 @@ EXPECTED = [
     ),
 ]
 
-# Every check Sluice runs, with the table it belongs to. This list is the port's parity
-# contract with grecohome-dagster: the same 46 checks under the same names.
+# Every check Sluice runs, with the table it belongs to.
 EXPECTED_CHECKS = {
     ("garmin_night_unique_nonnull", "silver_sleep_garmin"),
     ("garmin_coverage_vs_bronze", "silver_sleep_garmin"),
@@ -54,6 +55,13 @@ EXPECTED_CHECKS = {
     ("splits_value_ranges", "silver_workout_splits"),
     ("splits_coverage_vs_bronze", "silver_workout_splits"),
     ("silver_workout_splits_freshness", "silver_workout_splits"),
+    ("samples_unique_nonnull", "silver_workout_samples"),
+    ("samples_value_ranges", "silver_workout_samples"),
+    ("samples_coverage_vs_bronze", "silver_workout_samples"),
+    ("silver_workout_samples_freshness", "silver_workout_samples"),
+    ("sensors_unique_nonnull", "silver_workout_sensors"),
+    ("sensors_coverage_vs_bronze", "silver_workout_sensors"),
+    ("silver_workout_sensors_freshness", "silver_workout_sensors"),
     ("whoop_workout_unique_nonnull", "silver_whoop_workouts"),
     ("whoop_workout_value_ranges", "silver_whoop_workouts"),
     ("whoop_workout_coverage_vs_bronze", "silver_whoop_workouts"),
@@ -97,7 +105,7 @@ def test_the_real_registry_is_valid_and_every_table_has_freshness():
     assert {f"{name}_freshness" for name, _, _ in EXPECTED} <= names
 
 
-def test_the_check_inventory_is_exactly_the_ported_one():
-    assert len(EXPECTED_CHECKS) == 46
+def test_the_check_inventory_is_exactly_the_expected_one():
+    assert len(EXPECTED_CHECKS) == 53
     assert {(c.name, c.table) for c in REGISTRY.checks} == EXPECTED_CHECKS
-    assert len(REGISTRY.checks) == 46  # and no duplicates
+    assert len(REGISTRY.checks) == 53  # and no duplicates

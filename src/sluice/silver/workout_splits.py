@@ -10,8 +10,10 @@ activity; ``lapDTOs`` is the array of laps. ``activityId`` is in the payload (jo
 several files, so each activity's laps all come from its latest capture with ``lapDTOs``.
 
 Units kept canonical to the source: distance in metres, speed in m/s, durations in seconds,
-HR in bpm. Lap richness varies by activity type (distance/speed/HR near-universal; calories
-and elevation on a subset) — a missing field is NULL, the lap is kept.
+HR in bpm, cadence in steps per minute (both feet), stride length and vertical oscillation in
+centimetres, ground contact time in milliseconds, step speed loss in m/s. Lap richness varies
+by activity type (distance/speed/HR near-universal; calories, elevation and running form on a
+subset) — a missing field is NULL, the lap is kept.
 
 HR *zones* are **not** here — they already live in ``silver_workouts`` (``hr_z1_sec`` …).
 This table is specifically the lap/split grain.
@@ -57,6 +59,7 @@ def _lap_relation(files: list[str]) -> str:
 
 
 # @spec SILVER-WORKOUTS-SPLITS-001, SILVER-WORKOUTS-SPLITS-002, SILVER-WORKOUTS-SPLITS-003
+# @spec SILVER-WORKOUTS-SPLITS-005, SILVER-WORKOUTS-SPLITS-006
 def splits_sql(files: list[str]) -> str:
     """Typed, deduped Garmin laps — one row per ``(activity_id, lap_index)`` (latest fetch)."""
     typed = f"""
@@ -74,6 +77,16 @@ def splits_sql(files: list[str]) -> str:
             {json_num('lap', 'calories')}                              AS calories,
             {json_num('lap', 'elevationGain')}                         AS elevation_gain_m,
             {json_num('lap', 'elevationLoss')}                         AS elevation_loss_m,
+            {json_num('lap', 'averageRunCadence')}                     AS avg_cadence_spm,
+            {json_num('lap', 'maxRunCadence')}                         AS max_cadence_spm,
+            {json_num('lap', 'strideLength')}                          AS stride_length_cm,
+            {json_num('lap', 'groundContactTime')}                     AS ground_contact_time_ms,
+            {json_num('lap', 'groundContactBalanceLeft')}
+                AS ground_contact_balance_left_pct,
+            {json_num('lap', 'verticalOscillation')}                   AS vertical_oscillation_cm,
+            {json_num('lap', 'verticalRatio')}                         AS vertical_ratio_pct,
+            {json_num('lap', 'stepSpeedLoss')}                         AS step_speed_loss_mps,
+            {json_num('lap', 'stepSpeedLossPercent')}                  AS step_speed_loss_pct,
             {_FETCHED_MS}                                              AS _fetched_ms
         FROM ({_lap_relation(files)})
         WHERE activity_id_str IS NOT NULL AND {json_str('lap', 'lapIndex')} IS NOT NULL

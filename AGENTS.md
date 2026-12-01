@@ -33,12 +33,13 @@ other users.
 - `sluice run [--only <table>...]` — one run by hand: all tables, or the named tables and everything downstream
 - `sluice checks` — run every check, build nothing
 - `sluice compare <left> <right>` — compare two layer roots file by file
+- `sluice healthcheck`, `sluice version`
 
 ## Architecture
 
 See the Components table in `docs/high-level-design.md`. One package, `sluice`, with the
-layers as its structure: lake helpers and check helpers, `sluice.silver`, `sluice.gold`, the
-runner, and delivery. Silver and gold depend on the helpers, never the reverse; the runner
+layers as its structure: `sluice.lake` and `sluice.checks` (shared helpers), `sluice.config` and
+`sluice.logging_config`, `sluice.silver`, `sluice.gold`, and `sluice.runner`. Silver and gold depend on the helpers, never the reverse; the runner
 knows tables and checks only through what they register.
 
 ## Hard constraints

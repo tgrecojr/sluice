@@ -1,19 +1,32 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>chainringlabs/renovate-config"],
+  "extends": [
+    "github>chainringlabs/renovate-config"
+  ],
   "packageRules": [
     {
       "description": "DuckDB is pinned exactly because a new version can change query results. Never automerged: a person upgrades it and compares the rebuilt tables against the existing ones first.",
-      "matchPackageNames": ["duckdb"],
+      "matchPackageNames": [
+        "duckdb"
+      ],
       "groupName": "duckdb",
       "groupSlug": "duckdb",
       "automerge": false
     },
     {
       "description": "Keep the Chainguard builder (python:latest-dev) and runtime (python:latest) in lockstep: one PR, never desynced, so the venv copied from the builder always matches the runtime Python.",
-      "matchDepNames": ["cgr.dev/chainguard/python"],
+      "matchDepNames": [
+        "cgr.dev/chainguard/python"
+      ],
       "groupName": "chainguard python base images",
       "groupSlug": "chainguard-python-base"
+    },
+    {
+      "description": "Sluice's own image, named in the reference deployment. Never pinned or updated here: every merge to main publishes a new image, so a digest pin would change on each merge and Renovate would open a pull request for its own last merge, forever.",
+      "matchPackageNames": [
+        "ghcr.io/tgrecojr/sluice"
+      ],
+      "enabled": false
     }
   ]
 }

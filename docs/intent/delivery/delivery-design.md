@@ -63,6 +63,11 @@ Repository rules on top of it:
 - **`duckdb` is never merged automatically** (see *Dependencies*).
 - **The Chainguard Python builder and runtime images update together** in one pull request, so
   the virtual environment copied from the builder always matches the runtime's Python.
+- **Sluice's own image is left alone.** The reference deployment names
+  `ghcr.io/tgrecojr/sluice:latest`. Every merge to `main` publishes a new image, so a digest pin
+  there would be out of date the moment it merged, and Renovate would open a pull request for
+  its own last merge without end. Renovate is disabled for that image, and the reference names
+  the tag only.
 
 ## Repository protections
 

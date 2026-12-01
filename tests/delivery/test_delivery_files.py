@@ -79,6 +79,17 @@ def test_chainguard_images_update_together():
     assert rules and rules[0]["groupName"]
 
 
+# @spec DELIVERY-RENOVATE-004
+def test_renovate_leaves_sluices_own_image_alone():
+    rules = [
+        r for r in renovate()["packageRules"]
+        if "ghcr.io/tgrecojr/sluice" in r.get("matchPackageNames", [])
+    ]
+    assert rules and all(r["enabled"] is False for r in rules)
+    (svc,) = yaml.safe_load((ROOT / "docs/deploy/compose.yaml").read_text())["services"].values()
+    assert svc["image"] == "ghcr.io/tgrecojr/sluice:latest"
+
+
 # @spec DELIVERY-CI-001
 def test_test_workflow_runs_the_gate_on_every_pull_request():
     wf = workflow("test.yml")

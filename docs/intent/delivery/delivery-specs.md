@@ -19,6 +19,7 @@ scanning) are GitHub settings, not files; they are recorded in the design and ch
 - [x] **DELIVERY-RENOVATE-001**: `renovate.json` shall extend `github>chainringlabs/renovate-config`.
 - [x] **DELIVERY-RENOVATE-002**: `renovate.json` shall contain a package rule matching the package `duckdb` that sets `automerge` to `false`.
 - [x] **DELIVERY-RENOVATE-003**: `renovate.json` shall contain a package rule that puts every update of `cgr.dev/chainguard/python` in one group.
+- [x] **DELIVERY-RENOVATE-004**: `renovate.json` shall contain a package rule matching the package `ghcr.io/tgrecojr/sluice` that sets `enabled` to `false`, and `docs/deploy/compose.yaml` shall name that image by the `latest` tag with no digest.
 
 ## Workflows
 

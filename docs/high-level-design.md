@@ -94,9 +94,10 @@ deployables.
 |---|---|---|
 | Lake helpers | `docs/intent/core/silver/` | DuckDB connection, sidecar-safe bronze reading, the dedup-to-latest idiom, and the atomic Parquet writer with its protected-root guard |
 | Check helpers | `docs/intent/core/checks/` | The check result type, the wrapper that turns a failing ERROR check into a page, and the table-freshness check |
+| Runtime | `docs/intent/core/runtime/` | Settings (the three lake roots) and the shared logger with its no-locals guarantee |
 | Silver | `docs/intent/silver/` | Typed, deduplicated Parquet projections of bronze, one table family per child doc, with their checks |
 | Gold | `docs/intent/gold/` | Analysis marts built from silver, with their checks |
-| Runner | `docs/intent/runner/` | The table and check registry, the run sequence, supervision, the daily schedule, the log events and the alert rules that read them |
+| Runner | `docs/intent/runner/` | The table and check registry, the run sequence, supervision, the daily schedule, the log events, the alert rules that read them, and the comparison of two roots |
 | Delivery | `docs/intent/delivery/` | The image, CI, supply-chain checks and the reference deployment |
 
 Silver and gold depend on the helpers, never the reverse. The runner depends on silver and

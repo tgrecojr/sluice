@@ -74,7 +74,10 @@ groups:
       # only runs the scheduler started, so a run by hand cannot hide a stopped scheduler.
       # No data and query errors both alert: a stream with no matching lines returns nothing
       # rather than zero, and a log store that is down must not read as health. The 15-minute
-      # hold absorbs a brief log-store hiccup and the gap between a first deploy and its first run.
+      # hold absorbs a brief log-store hiccup.
+      #
+      # On a first deployment this rule fires until the first scheduled run (07:05 UTC) if the
+      # tables were already current and no catch-up run was needed. Silence it until then.
       - uid: sluice-did-not-run
         title: Sluice did not run
         condition: C

@@ -4,10 +4,8 @@
 # Sluice has no alerting of its own: it logs fixed event names, and these rules turn them
 # into pages. Set `datasourceUid` to the host's Loki datasource and route the folder to
 # the Slack contact point. The stream selector assumes the container's logs are labelled
-# service_name="sluice".
-#
-# The trigger match is written to work with both log formats: `trigger=schedule` (console)
-# and `"trigger": "schedule"` (JSON).
+# container="sluice", and the queries parse JSON lines, so run the container with
+# ENVIRONMENT=production (as docs/deploy/compose.yaml does).
 apiVersion: 1
 groups:
   - orgId: 1
@@ -28,12 +26,12 @@ groups:
             The sluice_check_result line with the same run_id carries the numbers.
         data:
           - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
+            relativeTimeRange: { from: 3600, to: 0 }
             datasourceUid: loki
             model:
               refId: A
               queryType: instant
-              expr: 'sum(count_over_time({service_name="sluice"} |= "asset_check_failed" [5m]))'
+              expr: 'sum by (check, asset) (count_over_time({container="sluice"} | json | event="asset_check_failed" [1h]))'
           - refId: C
             datasourceUid: __expr__
             model:
@@ -61,7 +59,7 @@ groups:
             model:
               refId: A
               queryType: instant
-              expr: 'sum(count_over_time({service_name="sluice"} |= "sluice_run_failed" [5m]))'
+              expr: 'sum by (reason) (count_over_time({container="sluice"} | json | event="sluice_run_failed" [5m]))'
           - refId: C
             datasourceUid: __expr__
             model:
@@ -75,11 +73,12 @@ groups:
       # start or hangs logs nothing, so only the absence of a line can report it. It counts
       # only runs the scheduler started, so a run by hand cannot hide a stopped scheduler.
       # No data and query errors both alert: a stream with no matching lines returns nothing
-      # rather than zero, and a log store that is down must not read as health.
+      # rather than zero, and a log store that is down must not read as health. The 15-minute
+      # hold absorbs a brief log-store hiccup and the gap between a first deploy and its first run.
       - uid: sluice-did-not-run
         title: Sluice did not run
         condition: C
-        for: 0s
+        for: 15m
         noDataState: Alerting
         execErrState: Alerting
         annotations:
@@ -94,7 +93,7 @@ groups:
             model:
               refId: A
               queryType: instant
-              expr: 'sum(count_over_time({service_name="sluice"} |= "sluice_run_finished" |~ "trigger\\W+(schedule|catch_up)" [26h]))'
+              expr: 'sum(count_over_time({container="sluice"} | json | event="sluice_run_finished" | trigger=~"schedule|catch_up" [26h]))'
           - refId: C
             datasourceUid: __expr__
             model:

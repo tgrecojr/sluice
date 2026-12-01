@@ -1,7 +1,11 @@
 # Check helpers — EARS specs
 
-Design: [checks-design.md](checks-design.md). Prefix `CORE-CHECKS`. Facets: `ALERT`
-(`alerting_check`), `TABLE` (table freshness).
+Design: [checks-design.md](checks-design.md). Prefix `CORE-CHECKS`. Facets: `RESULT` (the check
+result), `ALERT` (`alerting_check`), `TABLE` (table freshness).
+
+## The check result
+
+- [ ] **CORE-CHECKS-RESULT-001**: A `CheckResult` shall carry `passed` (a boolean), `severity` (`ERROR` or `WARN`) and `metadata` (a mapping of names to numbers, booleans or strings, empty by default).
 
 ## Alerting
 

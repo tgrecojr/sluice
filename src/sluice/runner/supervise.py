@@ -65,8 +65,13 @@ def supervise(
     time_limit_s: float = TIME_LIMIT_S,
     kill_grace_s: float = KILL_GRACE_S,
     stop: threading.Event | None = None,
+    trigger: str | None = None,
 ) -> Outcome:
-    """Run ``argv`` as a child process and report how it ended."""
+    """Run ``argv`` as a child process and report how it ended.
+
+    ``trigger``, when given, is added to the lines logged here, as it is to the child's.
+    """
+    who = {"run_id": run_id} if trigger is None else {"run_id": run_id, "trigger": trigger}
     proc = subprocess.Popen(list(argv))
     deadline = time.monotonic() + time_limit_s
     while proc.poll() is None:
@@ -75,19 +80,19 @@ def supervise(
             break
         if time.monotonic() >= deadline:
             _end(proc, kill_grace_s)
-            _logger.error("sluice_run_failed", reason="timeout", exit_code=None, run_id=run_id)
+            _logger.error("sluice_run_failed", reason="timeout", exit_code=None, **who)
             return Outcome("failed", "timeout", None)
         time.sleep(_POLL_S)
 
     # A stop request wins even if the child got the same signal and exited first:
     # being told to stop is not a failure, and nothing should page for it.
     if stop is not None and stop.is_set():
-        _logger.warning("sluice_run_interrupted", run_id=run_id)
+        _logger.warning("sluice_run_interrupted", **who)
         return Outcome("interrupted", None, None)
 
     code = proc.returncode
     if code == EXIT_OK:
         return Outcome("succeeded", None, code)
     reason = _REASONS.get(code, "crashed")
-    _logger.error("sluice_run_failed", reason=reason, exit_code=code, run_id=run_id)
+    _logger.error("sluice_run_failed", reason=reason, exit_code=code, **who)
     return Outcome("failed", reason, code)

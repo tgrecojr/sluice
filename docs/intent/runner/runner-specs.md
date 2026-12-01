@@ -63,6 +63,9 @@ The alert rules that read these log events are specified with the reference depl
 - [x] **RUNNER-LOG-006**: When a check returns a result, the system shall log one `sluice_check_result` line with `layer`, `table`, `check`, `passed`, `severity`, `duration_s` and `metadata`, at INFO level when the result passed and at WARNING level when it did not.
 - [x] **RUNNER-LOG-007**: If a check raises, then the system shall log one `sluice_check_raised` line at ERROR level with `layer`, `table`, `check`, `duration_s`, `error_type` and the exception's traceback.
 - [x] **RUNNER-LOG-008**: When the child process completes both phases, it shall log one `sluice_run_finished` line at INFO level with `status`, `trigger`, `command`, `duration_s`, `tables_built`, `tables_failed`, `tables_skipped`, `checks_passed`, `checks_warned` (failing WARN results), `checks_failed` (failing ERROR results) and `checks_raised`.
+- [x] **RUNNER-LOG-009**: While a run is in progress, the system shall attach the run's `trigger` to every line the child process logs and to every line the supervising process logs about that run.
+- [x] **RUNNER-LOG-010**: When `sluice run`, `sluice checks` or the child process of either is running with a standard output that is not the standard output of the container's main process, the system shall write each log line both to its own standard output and, appended, to the main process's standard output.
+- [x] **RUNNER-LOG-011**: If the main process's standard output does not exist or cannot be opened for writing, then the system shall log to its own standard output only and continue.
 
 ## Commands
 

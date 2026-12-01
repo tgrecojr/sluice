@@ -17,6 +17,7 @@ from sluice import __version__
 from sluice.config import settings
 from sluice.logging_config import configure_logging
 from sluice.runner.compare import compare_roots
+from sluice.runner.mirror import log_stream
 from sluice.runner.registry import Registry
 from sluice.runner.run import UnknownTable, bind_run_id, execute, new_run_id, select
 from sluice.runner.schedule import run_schedule
@@ -100,6 +101,7 @@ def _run_or_checks(command: str, only: Sequence[str] | None) -> int:
         child_argv(command, only=only, trigger="manual", run_id=run_id),
         run_id=run_id,
         stop=_stop_on_signals(),
+        trigger="manual",
     )
     return EXIT_OK if outcome.status == "succeeded" else EXIT_FAILED
 
@@ -115,14 +117,14 @@ def _schedule() -> int:
     def start_run(trigger: str) -> str:
         run_id = new_run_id()
         argv = child_argv("run", only=None, trigger=trigger, run_id=run_id)
-        return supervise(argv, run_id=run_id, stop=stop).status
+        return supervise(argv, run_id=run_id, stop=stop, trigger=trigger).status
 
     return run_schedule(start_run=start_run, marker_path=marker.path, stop=stop)
 
 
 def _child(command: str, *, trigger: str, run_id: str, only: Sequence[str] | None) -> int:
     """One run's work, inside the supervised child process."""
-    bind_run_id(run_id)
+    bind_run_id(run_id, trigger)
     registry = load_registry()
     selection = select(registry, only=only, checks_only=command == "checks")
     report = execute(registry, selection, trigger=trigger, command=command, version=git_sha())
@@ -183,7 +185,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "compare":
         return _compare(args.left, args.right)
 
-    configure_logging(settings.log_level, settings.environment)
+    # A command started by hand (docker exec) also writes its lines to the container's log.
+    configure_logging(settings.log_level, settings.environment, stream=log_stream())
     if args.command == "schedule":
         return _schedule()
     if args.command == "_child":

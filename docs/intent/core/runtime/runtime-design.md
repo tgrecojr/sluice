@@ -48,7 +48,8 @@ environment)`, built on structlog.
   structlog's own defaults, and colour follows structlog's usual rule (`NO_COLOR`,
   `FORCE_COLOR`, otherwise whether output is a terminal). A container therefore logs plain
   text, and the Grafana rules that match event names in that text keep matching.
-- **`configure_logging`** sets the level, adds a UTC ISO timestamp and the level to each line,
+- **`configure_logging`** takes an optional stream to write to (standard output by default),
+  sets the level, adds a UTC ISO timestamp and the level to each line,
   merges context variables (which is how every line of a run carries its `run_id`), and renders
   JSON when the environment is `production` and the console format otherwise.
 

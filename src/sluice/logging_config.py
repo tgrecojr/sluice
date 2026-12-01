@@ -14,20 +14,23 @@ point remembering to call :func:`configure_logging`.
 import logging
 import os
 import sys
-from typing import Any
+from typing import Any, TextIO
 
 import structlog
 from pythonjsonlogger.json import JsonFormatter
 
 
 # @spec CORE-RUNTIME-LOG-003, CORE-RUNTIME-LOG-004
-def configure_logging(log_level: str = "INFO", environment: str = "development") -> None:
+def configure_logging(
+    log_level: str = "INFO", environment: str = "development", stream: TextIO | None = None
+) -> None:
     """Configure structured logging.
 
     Args:
         log_level: Standard logging level name (e.g. ``"INFO"``, ``"DEBUG"``).
         environment: When ``"production"`` logs render as JSON; otherwise a
             colorized console renderer is used for local readability.
+        stream: Where log lines are written. Standard output when omitted.
     """
     level = getattr(logging, log_level.upper(), logging.INFO)
 
@@ -63,7 +66,7 @@ def configure_logging(log_level: str = "INFO", environment: str = "development")
         ],
         wrapper_class=structlog.make_filtering_bound_logger(level),
         context_class=dict,
-        logger_factory=structlog.PrintLoggerFactory(),
+        logger_factory=structlog.PrintLoggerFactory(file=stream),
         cache_logger_on_first_use=True,
     )
 

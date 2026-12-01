@@ -148,8 +148,9 @@ repeat.
 
 Every line goes through the shared logger ([runtime](../core/runtime/runtime-design.md)).
 Event names are fixed; alert rules and dashboards match on them. Every line logged during a
-run carries `run_id`: a UTC timestamp and a short random suffix, for example
-`20261201T070500Z-a1b2`.
+run carries `run_id` (a UTC timestamp and a short random suffix, for example
+`20261201T070500Z-a1b2`) and the run's `trigger`, so any single line says whether it came from
+the schedule or from a run started by hand.
 
 | Event | Level | When | Fields |
 |---|---|---|---|
@@ -165,6 +166,12 @@ run carries `run_id`: a UTC timestamp and a short random suffix, for example
 | `sluice_run_failed` | ERROR | The supervisor sees a failed, crashed or timed-out run | `reason` (`table_failed`, `check_raised`, `timeout`, `crashed`), `exit_code` |
 | `sluice_run_interrupted` | WARNING | The supervisor was asked to stop during a run | none beyond `run_id` |
 
+- **A run started by hand is in the container's log too.** `docker exec sluice sluice run`
+  writes to the terminal that started it, which the log store never sees. So a command whose
+  standard output is not the container's main process's writes each line to both. Its lines
+  carry trigger `manual`. A failure in a hand-started run therefore pages like any other, and
+  the run leaves the same history. Where the main process's output cannot be opened (outside a
+  container, for example) the command logs to its own output alone.
 - **`sluice_check_result` is the check history.** It is logged for every check in every run,
   passes and WARN failures included. A WARN failure is visible here and nowhere else.
 - `checks_warned` counts failing WARN results and `checks_failed` failing ERROR results.
@@ -235,6 +242,7 @@ unchanged: build to a scratch root and compare against the live one.
 | Catch-up marker | Modification time of the last gold table | A state file recording the last successful run | The lake already holds the answer (*Derive, don't remember*), and a state file can disagree with the tables it describes. |
 | Scheduling | A wait loop in the process | A scheduler library; host cron or a systemd timer | One fixed daily time needs no library. Keeping the loop in the process keeps the schedule, catch-up rule and limit beside the code and tests that depend on them (`docs/decisions/no-orchestrator.md`). |
 | Check numbers in the log | One `metadata` mapping per result | Each number as its own top-level field | Check-specific names could collide with the event's own fields, and a fixed shape is simpler to query. |
+| Hand-started runs | Mirrored into the container's log, marked `manual` on every line | Terminal only; a separate log file | A run nobody else can see leaves no history and cannot page. The container's own log is already collected, so nothing new needs shipping. |
 | Silence alert | Absence of `sluice_run_finished` for 26 hours, evaluated in Grafana | A heartbeat file; a self-check inside Sluice | Anything inside the container shares its failure. |
 
 ## Open Questions & Future Decisions
@@ -247,7 +255,8 @@ unchanged: build to a scratch root and compare against the live one.
 
 ## References
 
-- `src/sluice/runner/` (`registry.py`, `run.py`, `supervise.py`, `schedule.py`, `compare.py`),
+- `src/sluice/runner/` (`registry.py`, `run.py`, `supervise.py`, `schedule.py`, `compare.py`,
+  `mirror.py`),
   `src/sluice/catalog.py` (the registry of every table and check), `src/sluice/cli.py`
 - [Check helpers](../core/checks/checks-design.md), [runtime](../core/runtime/runtime-design.md)
 - [Silver](../silver/silver-design.md), [gold](../gold/gold-design.md): what is registered

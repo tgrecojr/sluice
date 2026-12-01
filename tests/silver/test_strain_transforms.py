@@ -7,6 +7,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.strain import bronze_strain_count_sql, strain_sql
 

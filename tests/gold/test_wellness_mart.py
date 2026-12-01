@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
+
 from sluice.gold.daily_wellness import daily_wellness_sql
 from sluice.lake import connect
 

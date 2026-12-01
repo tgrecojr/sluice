@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
+
 from sluice.cli import main
 from sluice.lake import connect
 from sluice.runner.compare import compare_roots

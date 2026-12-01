@@ -1,6 +1,6 @@
 # Work spec: run silver and gold without Dagster
 
-**Status:** agreed in principle, not started. This is a transitional work spec, not part of the
+**Status:** steps 1 and 2 are done: Sluice is designed, built and tested, and its image builds. Steps 3 to 6 (deploy, cut over, remove Dagster from the host, archive `grecohome-dagster`) remain. This is a transitional work spec, not part of the
 arrow of intent. It is the input to the LID walk (HLD → LLDs → EARS → tests → code); the
 requirements in section 7 carry provisional IDs and get their real EARS IDs during that walk.
 **The work happens here, in the `sluice` repository**, not in `grecohome-dagster`, where silver

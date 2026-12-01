@@ -7,6 +7,7 @@ import threading
 import time
 
 import pytest
+
 from sluice.runner import supervise as sup
 from sluice.runner.supervise import child_argv, supervise
 

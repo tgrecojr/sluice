@@ -6,6 +6,7 @@ import re
 
 import pytest
 import structlog
+
 from sluice.checks import Severity
 from sluice.runner.run import (
     UnknownTable,

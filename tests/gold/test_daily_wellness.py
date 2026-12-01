@@ -6,6 +6,7 @@ import os
 import shutil
 
 import pytest
+
 from sluice.gold.daily_wellness import daily_wellness_sql
 from sluice.lake import connect
 

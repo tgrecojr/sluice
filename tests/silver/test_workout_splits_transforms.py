@@ -7,6 +7,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.workout_splits import bronze_lap_count_sql, splits_sql
 

@@ -5,12 +5,12 @@ from __future__ import annotations
 import os
 
 import pytest
-from sluice.config import settings
-from sluice.runner.registry import Registry
-from sluice.runner.supervise import Outcome
 
 import sluice
 from sluice import cli
+from sluice.config import settings
+from sluice.runner.registry import Registry
+from sluice.runner.supervise import Outcome
 
 from .conftest import make_table
 

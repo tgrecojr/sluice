@@ -1,6 +1,7 @@
 """The real registry: exactly the tables Sluice builds, in order, and it is valid."""
 
 import pytest
+
 from sluice.catalog import REGISTRY
 
 pytestmark = pytest.mark.unit

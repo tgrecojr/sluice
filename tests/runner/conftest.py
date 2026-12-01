@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from sluice.checks import CheckResult, Severity, check
 from sluice.runner.registry import Registry, table
 

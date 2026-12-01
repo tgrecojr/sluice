@@ -1,6 +1,7 @@
 """The check result type."""
 
 import pytest
+
 from sluice.checks import CheckResult, Severity
 
 pytestmark = pytest.mark.unit

@@ -6,6 +6,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import (
     connect,
     dedup_latest_sql,

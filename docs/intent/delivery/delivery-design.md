@@ -23,9 +23,9 @@ the commit and dependencies it was built from.
 | `duckdb` | Every transform, read and write |
 | `pydantic`, `pydantic-settings` | Settings from the environment |
 | `python-dotenv` | Loading a local `.env` for hand runs |
-| `structlog`, `python-json-logger` | The shared logger and its JSON output |
+| `structlog`, `python-json-logger`, `rich` | The shared logger, its JSON output, and the traceback renderer that lets it leave local variables out |
 
-Development only: `pytest`, `pytest-cov`, `pytest-env`, `ruff`.
+Development only: `pytest`, `pytest-cov`, `pytest-env`, `pyyaml`, `ruff`.
 
 - Managed with uv: one `pyproject.toml`, one `uv.lock`, no requirements files. Python 3.15,
   declared once as `requires-python`.
@@ -95,8 +95,8 @@ An allowlisted vulnerability in `osv-scanner.toml` carries a reason and an expir
 `ghcr.io/tgrecojr/sluice`, built from `Dockerfile` at the repository root.
 
 - **Two stages.** A Chainguard Python builder installs the locked dependencies and the package
-  with uv; a Chainguard distroless Python runtime receives only the virtual environment and the
-  package source. No shell, no package manager and no build tools in the running image.
+  with uv; a Chainguard distroless Python runtime receives only the virtual environment, which
+  holds the installed package. No shell, no package manager and no build tools in the running image.
 - **Non-root**, `linux/amd64` only (the host's architecture).
 - **Entry point `sluice`, default command `schedule`.** The scheduler handles a stop request
   itself and supervises a single child, so the image needs no separate init process.

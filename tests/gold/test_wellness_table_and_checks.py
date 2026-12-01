@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 from sluice.checks import Severity
 from sluice.config import settings
 from sluice.gold import wellness_checks as checks_mod

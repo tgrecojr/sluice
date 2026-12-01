@@ -7,6 +7,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.recovery import bronze_recovery_count_sql, recovery_sql
 

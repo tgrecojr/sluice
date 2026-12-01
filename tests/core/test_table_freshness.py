@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+
 from sluice.checks import Severity
 from sluice.checks.table_freshness import MAX_AGE_HOURS, table_freshness_check
 

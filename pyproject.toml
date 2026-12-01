@@ -1,3 +1,4 @@
+# @spec DELIVERY-DEPS-001, DELIVERY-DEPS-002, DELIVERY-DEPS-003
 [project]
 name = "sluice"
 version = "0.1.0.dev0"
@@ -13,8 +14,14 @@ dependencies = [
     "pydantic-settings==2.16.3",
     "python-dotenv==1.2.4",
     "python-json-logger==4.2.0",
+    # structlog renders tracebacks with rich. It is what lets the shared logger turn off
+    # local variables in them, so it is a real dependency, not an optional extra.
+    "rich==15.0.0",
     "structlog==26.1.0",
 ]
+
+[project.scripts]
+sluice = "sluice.cli:entry"
 
 [dependency-groups]
 dev = [

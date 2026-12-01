@@ -5,6 +5,7 @@ import logging
 
 import pytest
 import structlog
+
 from sluice.logging_config import configure_logging, get_logger
 
 

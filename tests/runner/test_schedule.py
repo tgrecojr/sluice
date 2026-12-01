@@ -7,6 +7,7 @@ import threading
 from datetime import UTC, datetime, timedelta
 
 import pytest
+
 from sluice.runner import schedule as sched
 from sluice.runner.schedule import (
     most_recent_run_time,

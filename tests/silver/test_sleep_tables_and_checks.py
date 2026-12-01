@@ -7,6 +7,7 @@ SILVER_ROOT), then run each check against the output and assert pass/severity.
 from __future__ import annotations
 
 import pytest
+
 from sluice.checks import Severity
 from sluice.config import settings
 from sluice.lake import connect

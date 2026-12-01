@@ -23,12 +23,10 @@ other users.
 
 ## Commands
 
-*(Not built yet. These arrive with the components that own them; see
-`docs/plans/port-from-grecohome-dagster.md`.)*
-
 - `uv sync --frozen` — install from the lock
-- `uv run ruff check --no-cache` and `uv run ruff format --check` — lint and format
-- `uv run pytest` — run tests
+- `uv lock --check` — the lock matches `pyproject.toml`
+- `uv run ruff check --no-cache` — lint
+- `uv run pytest` — run tests (with coverage)
 - `sluice schedule` — the container entry point: one full run each day at 07:05 UTC
 - `sluice run [--only <table>...]` — one run by hand: all tables, or the named tables and everything downstream
 - `sluice checks` — run every check, build nothing

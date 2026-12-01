@@ -6,6 +6,7 @@ import json
 import os
 
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.daily import bronze_day_count_sql, daily_sql
 

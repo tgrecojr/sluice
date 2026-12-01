@@ -6,6 +6,7 @@ import os
 from unittest.mock import patch
 
 import pytest
+
 from sluice.checks import Severity
 from sluice.config import settings
 from sluice.gold import wellness_checks as wellness_checks

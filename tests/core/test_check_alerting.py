@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import pytest
+
 from sluice.checks import CheckResult, Severity
 from sluice.checks.alerting import alerting_check
 

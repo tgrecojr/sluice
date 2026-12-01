@@ -7,6 +7,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.body import body_sql, bronze_weighin_count_sql
 

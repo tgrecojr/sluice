@@ -6,6 +6,7 @@ import json
 import os
 
 import pytest
+
 from sluice.checks import Severity
 from sluice.config import settings
 from sluice.lake import connect

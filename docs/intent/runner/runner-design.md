@@ -40,8 +40,9 @@ Silver and gold register two kinds of thing.
 | `build` | A function that rebuilds the table and returns its **build result**: `rows`, `path`, and `bronze_files` for a table that reads bronze |
 
 **A check:** a `name`, the `table` it belongs to, and a function returning a `CheckResult`
-([check helpers](../core/checks/checks-design.md)). Registering a check wraps it in
-`alerting_check`.
+([check helpers](../core/checks/checks-design.md)). A check can only be defined through the
+helper that wraps it in `alerting_check`, and the registry accepts nothing else, so every
+registered check pages on an ERROR failure.
 
 The registry is validated once, when the process starts, and a violation stops the process
 before anything is built:
@@ -244,7 +245,7 @@ unchanged: build to a scratch root and compare against the live one.
 ## References
 
 - `src/sluice/runner/` (`registry.py`, `run.py`, `supervise.py`, `schedule.py`, `compare.py`),
-  `src/sluice/cli.py`
+  `src/sluice/catalog.py` (the registry of every table and check), `src/sluice/cli.py`
 - [Check helpers](../core/checks/checks-design.md), [runtime](../core/runtime/runtime-design.md)
 - [Silver](../silver/silver-design.md), [gold](../gold/gold-design.md): what is registered
 - `docs/decisions/no-orchestrator.md`

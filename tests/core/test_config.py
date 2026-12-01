@@ -1,6 +1,7 @@
 """Tests for the settings: the three lake roots, defaults, and a loud failure on a gap."""
 
 import pytest
+
 from sluice.config import Settings, init_settings
 
 pytestmark = pytest.mark.unit

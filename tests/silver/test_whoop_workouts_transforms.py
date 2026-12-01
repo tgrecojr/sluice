@@ -7,6 +7,7 @@ import os
 
 import duckdb
 import pytest
+
 from sluice.lake import connect, list_payload_files
 from sluice.silver.whoop_workouts import bronze_workout_count_sql, whoop_workouts_sql
 

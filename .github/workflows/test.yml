@@ -1,3 +1,4 @@
+# @spec DELIVERY-CI-001, DELIVERY-CI-002, DELIVERY-CI-007
 name: Test
 
 on:
@@ -23,6 +24,9 @@ jobs:
 
       - name: Set up Python
         run: uv python install 3.15
+
+      - name: Lock matches pyproject.toml
+        run: uv lock --check
 
       - name: Install from the lock
         run: uv sync --frozen

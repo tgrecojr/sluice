@@ -16,8 +16,13 @@ permissions:
 jobs:
   supply-chain:
     name: Supply chain
-    uses: ./.github/workflows/supply-chain.yml
-    secrets: inherit
+    # `./` rather than the newer `$/` form: actionlint 1.7.12 rejects `$/`.
+    # Both run supply-chain.yml from this same commit.
+    uses: ./.github/workflows/supply-chain.yml # zizmor: ignore[self-repository]
+    # By name: `inherit` would hand the called workflow every secret this
+    # repository can see.
+    secrets:
+      SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
   build-and-push:
     needs: supply-chain
@@ -32,6 +37,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -64,8 +71,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # No build cache on purpose: the published image is built from the
+          # lock file and the pinned base images alone, never from a cache an
+          # earlier run could have written.
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4

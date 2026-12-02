@@ -6,14 +6,15 @@ on:
   schedule:
     - cron: '0 6 * * 1'   # Mondays 06:00 UTC
 
-permissions:
-  packages: write
-  contents: read
+# Nothing by default; the one job asks for what it needs.
+permissions: {}
 
 jobs:
   prune:
     name: Prune old GHCR versions
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
     concurrency:
       group: ghcr-cleanup-${{ github.repository }}
     steps:

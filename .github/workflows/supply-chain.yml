@@ -12,19 +12,26 @@ on:
         # step below self-skips when the secret is absent.
         required: false
 
+# Read-only by default; a job that needs more says so.
+permissions: {}
+
 jobs:
   scan:
     name: Scan
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # Job-level env so the Socket step's `if:` can test for the secret's
-    # presence (a step's own env isn't visible to its own `if:`, and the
-    # `secrets` context can't be referenced in an `if:` directly).
+    # Only whether the key exists is job-wide, so the Socket step's `if:` can
+    # test it (a step's own env isn't visible to its own `if:`, and the
+    # `secrets` context can't be referenced in an `if:` directly). The key
+    # itself goes to that step alone: every other step here installs or runs
+    # third-party code and must not be able to read it.
     env:
-      SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
+      HAS_SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -45,12 +52,16 @@ jobs:
         # out at scan-create for this org, which would otherwise block publishing.
         # OSV (below) and pip-audit remain hard gates for CVE/advisory coverage;
         # Socket adds typosquat/malware heuristics on top when it's reachable.
-        if: ${{ env.SOCKET_SECURITY_API_KEY != '' }}
+        if: ${{ env.HAS_SOCKET_SECURITY_API_KEY == 'true' }}
         continue-on-error: true
+        env:
+          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
+        # Exact pin: `@latest` would run unreviewed code in the step that
+        # holds the key.
         run: |
           repo_slug="${GITHUB_REPOSITORY##*/}"
           branch_name="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
-          npx -y @socketsecurity/cli@latest scan create \
+          npx -y @socketsecurity/cli@1.16.1 scan create \
             --org grecolabs \
             --repo "${repo_slug}" \
             --branch "${branch_name}" \

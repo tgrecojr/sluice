@@ -46,9 +46,10 @@ anything newer than seven days, because neither can enforce it for the other:
 Renovate cannot pass its age rule to uv, so the preset exempts lock-file maintenance from its
 own rule and relies on uv's setting.
 
-Container base images on `cgr.dev` carry no release date Renovate can read, so their digest
-updates are not aged. The cooldown therefore covers Python packages and GitHub Actions, not the
-base image.
+Container base images on `cgr.dev` carry no release date Renovate can read, so Renovate cannot
+age their digest updates. The base images are therefore taken from `chainringlabs/base-images`,
+which signature-verifies and records the upstream Chainguard images daily and points the `aged`
+tags at the record from three days earlier. Renovate moves the pinned digests when `aged` moves.
 
 ## Renovate
 
@@ -99,9 +100,11 @@ An allowlisted vulnerability in `osv-scanner.toml` carries a reason and an expir
 
 `ghcr.io/tgrecojr/sluice`, built from `Dockerfile` at the repository root.
 
-- **Two stages.** A Chainguard Python builder installs the locked dependencies and the package
-  with uv; a Chainguard distroless Python runtime receives only the virtual environment, which
-  holds the installed package. No shell, no package manager and no build tools in the running image.
+- **Two stages**, built from `ghcr.io/chainringlabs/base/python-dev:aged` and
+  `ghcr.io/chainringlabs/base/python:aged`, the delayed copies of Chainguard's Python images. A
+  Chainguard Python builder installs the locked dependencies and the package with uv; a Chainguard
+  distroless Python runtime receives only the virtual environment, which holds the installed
+  package. No shell, no package manager and no build tools in the running image.
 - **Non-root**, `linux/amd64` only (the host's architecture).
 - **Entry point `sluice`, default command `schedule`.** The scheduler handles a stop request
   itself and supervises a single child, so the image needs no separate init process.
@@ -136,7 +139,7 @@ container's name, `sluice`. The alert rules select that label and parse the JSON
 |---|---|---|---|
 | Update policy | Seven-day cooldown, automatic merging of aged non-major updates | Update at once; update only by hand | At once means installing a bad release the day it ships. By hand means updates pile up until one is urgent. |
 | DuckDB updates | Held for a person, verified with `sluice compare` | Treated like any dependency | It is the one dependency whose update can silently change the data. |
-| Base image | Chainguard distroless Python | A Debian slim image; Alpine | Rebuilt daily with current fixes and no shell or package manager to attack. |
+| Base image | Chainguard distroless Python, from the 3-day-delayed `base/python*:aged` copies | A Debian slim image; Alpine; `cgr.dev` directly (no cooldown) | Rebuilt daily with current fixes and no shell or package manager to attack. |
 | Init process | None | `tini` as PID 1 | Sluice has one child at a time and handles its own stop signal; an init process would exist only to forward it. |
 | Health check | Lake roots usable | Process alive; none | Docker already knows whether the process is alive. A missing or read-only mount is what would otherwise surface only as a failed run at 07:05. |
 | Image verification | Signature, SBOM and provenance attested at publish | Publish unsigned | The host pulls `latest` unattended, so what it pulls should be provably this repository's build. |

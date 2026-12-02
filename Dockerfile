@@ -5,11 +5,15 @@
 #
 # Stage 1: builder  - install the locked dependencies and the package with uv
 # Stage 2: runtime  - Chainguard distroless Python; no shell, no package manager
+#
+# Base images come from chainringlabs/base-images: signature-verified copies of
+# cgr.dev/chainguard/python, held back 3 days (`aged`). Both tags move together
+# from the same daily record, so the builder's venv matches the runtime Python.
 
 # =============================================================================
 # Stage 1: Builder
 # =============================================================================
-FROM cgr.dev/chainguard/python:latest-dev@sha256:98a454b333973e5829d56719e22ea0a27588264e905c2884b51d720e8d030c4b AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:1689a3c901b8161dc118eca7fce9c0705fdd92c7b2ee373a27d229fcabe79fee AS builder
 
 USER root
 WORKDIR /app
@@ -35,7 +39,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # =============================================================================
 # Stage 2: Runtime (distroless)
 # =============================================================================
-FROM cgr.dev/chainguard/python:latest@sha256:996acbcf4149df29073e8063aa0fe504f548eb019c37b80828d1465f9dfdbb54
+FROM ghcr.io/chainringlabs/base/python:aged@sha256:996acbcf4149df29073e8063aa0fe504f548eb019c37b80828d1465f9dfdbb54
 
 # The commit this image was built from; reported by `sluice version` and in every run's
 # sluice_run_started line.

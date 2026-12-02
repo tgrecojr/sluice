@@ -74,9 +74,10 @@ def test_chainguard_images_update_together():
     rules = [
         r
         for r in renovate()["packageRules"]
-        if "cgr.dev/chainguard/python" in r.get("matchDepNames", [])
+        if "ghcr.io/chainringlabs/base/python" in r.get("matchDepNames", [])
     ]
     assert rules and rules[0]["groupName"]
+    assert "ghcr.io/chainringlabs/base/python-dev" in rules[0]["matchDepNames"]
 
 
 # @spec DELIVERY-RENOVATE-004

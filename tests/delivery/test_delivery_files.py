@@ -91,6 +91,19 @@ def test_renovate_leaves_sluices_own_image_alone():
     assert svc["image"] == "ghcr.io/tgrecojr/sluice:latest"
 
 
+# @spec DELIVERY-RENOVATE-005
+def test_renovate_tracks_the_socket_cli_pinned_in_the_scan():
+    (manager,) = renovate()["customManagers"]
+    assert manager["customType"] == "regex" and manager["datasourceTemplate"] == "npm"
+    path = ".github/workflows/supply-chain.yml"
+    assert any(re.search(p.strip("/"), path) for p in manager["managerFilePatterns"])
+    # Renovate's named groups are (?<name>...); Python spells them (?P<name>...).
+    (pattern,) = (s.replace("(?<", "(?P<") for s in manager["matchStrings"])
+    (found,) = re.finditer(pattern, (ROOT / path).read_text())
+    assert found["depName"] == "@socketsecurity/cli"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", found["currentValue"])
+
+
 # @spec DELIVERY-CI-001
 def test_test_workflow_runs_the_gate_on_every_pull_request():
     wf = workflow("test.yml")

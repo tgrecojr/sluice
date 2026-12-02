@@ -62,6 +62,9 @@ that waits for a person, and a dependency dashboard issue.
 Repository rules on top of it:
 
 - **`duckdb` is never merged automatically** (see *Dependencies*).
+- **The Socket CLI version in `supply-chain.yml` is tracked.** It is an exact version inside a
+  shell command, which Renovate does not read on its own, so a custom manager matches it and
+  looks the package up on npm. Updates then follow the preset like any other dependency.
 - **The Chainguard Python builder and runtime images update together** in one pull request, so
   the virtual environment copied from the builder always matches the runtime's Python.
 - **Sluice's own image is left alone.** The reference deployment names

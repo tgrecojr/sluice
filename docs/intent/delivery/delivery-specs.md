@@ -20,6 +20,7 @@ scanning) are GitHub settings, not files; they are recorded in the design and ch
 - [x] **DELIVERY-RENOVATE-002**: `renovate.json` shall contain a package rule matching the package `duckdb` that sets `automerge` to `false`.
 - [x] **DELIVERY-RENOVATE-003**: `renovate.json` shall contain a package rule that puts every update of the two base images, `ghcr.io/chainringlabs/base/python` and `ghcr.io/chainringlabs/base/python-dev`, in one group.
 - [x] **DELIVERY-RENOVATE-004**: `renovate.json` shall contain a package rule matching the package `ghcr.io/tgrecojr/sluice` that sets `enabled` to `false`, and `docs/deploy/compose.yaml` shall name that image by the `latest` tag with no digest.
+- [x] **DELIVERY-RENOVATE-005**: `renovate.json` shall contain a custom manager whose pattern matches the Socket CLI version named in `supply-chain.yml` and that reads versions from npm.
 
 ## Workflows
 

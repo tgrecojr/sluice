@@ -92,7 +92,7 @@ Third-party actions are pinned to commit SHAs with a version comment.
 |---|---|---|
 | `test.yml` | Every pull request | Job `test`: install from the lock, `ruff check`, `pytest`. Branch protection requires this job by name |
 | `supply-chain.yml` | Every pull request, Mondays 13:00 UTC, and on demand | Calls the organization's shared scan (`chainringlabs/ci`, pinned to a commit) on the locked third-party dependencies. On a pull request OSV compares against `main` and fails only on a vulnerability the pull request introduces; the weekly run fails on any known vulnerability (OSV and `pip-audit`, both honouring `osv-scanner.toml`). Socket is advisory and skips itself when its secret is absent, as it is for pull requests opened by bots. Branch protection requires its check, `Supply chain / Scan` |
-| `docker-publish.yml` | Push to `main` | Runs the same shared scan in full (any known vulnerability fails it), then builds and publishes the image |
+| `docker-publish.yml` | Push to `main` | Runs the same shared scan in full (any known vulnerability fails it), then calls the organization's shared publish workflow (`chainringlabs/ci`, pinned to a commit) to build, push, sign and attest the image, passing the commit SHA as a build argument |
 | `ghcr-retention.yml` | Mondays 06:00 UTC, and on demand | Prunes the image package: keeps `latest` and the five most recent tagged versions, deletes untagged ones |
 
 An allowlisted vulnerability in `osv-scanner.toml` carries a reason and an expiry date.
@@ -114,8 +114,11 @@ An allowlisted vulnerability in `osv-scanner.toml` carries a reason and an expir
 - **The image knows its commit.** The build passes the git SHA in, and `sluice_run_started`
   and `sluice version` report it, so any run in the log names the code that produced it.
 - **Tags:** `latest` on `main`, plus one per commit SHA.
-- **Each published image is signed** with cosign (keyless, through the workflow's identity),
-  and an SPDX SBOM and SLSA build provenance are attested to the registry beside it.
+- **Each published image is signed** with cosign (keyless), and an SPDX SBOM and SLSA build
+  provenance are attested to the registry beside it. The shared publish workflow does this, so
+  the signer named in the certificate is `chainringlabs/ci`'s `docker-publish.yml` at its
+  pinned commit, and the source repository and ref are Sluice's. Whoever verifies the image
+  (the host's configuration repository does, before it pins a digest) checks all three.
 - `.dockerignore` excludes `.git/`, tests, docs and local files.
 
 ## Reference deployment
@@ -147,6 +150,7 @@ container's name, `sluice`. The alert rules select that label and parse the JSON
 | Administrators and branch protection | Exempt | Bound | A sole maintainer bound by a required check has no way to repair that check. |
 | Where deployment lives | The host's configuration repository, from a reference kept here | Deploy from this repository | The host's containers, networks, mounts and alert rules are managed in one place; Sluice is one of them. |
 | Supply-chain scan | The organization's shared workflow, on pull requests, weekly and before publishing | This repository's own copy, run only before publishing | The copy fell behind the shared one, and a scan that runs only on `main` reports a vulnerable dependency after it has merged. |
+| Who builds and signs | The organization's shared publish workflow | A publish job kept in this repository | A copy here drifted from the shared one before. Signing in the shared workflow also means nothing in this repository can change how its image is signed. |
 | Architectures | `linux/amd64` | Multi-architecture | One host. A second architecture doubles build time for nothing. |
 
 ## References

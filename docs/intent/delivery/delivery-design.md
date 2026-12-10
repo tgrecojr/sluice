@@ -62,9 +62,6 @@ that waits for a person, and a dependency dashboard issue.
 Repository rules on top of it:
 
 - **`duckdb` is never merged automatically** (see *Dependencies*).
-- **The Socket CLI version in `supply-chain.yml` is tracked.** It is an exact version inside a
-  shell command, which Renovate does not read on its own, so a custom manager matches it and
-  looks the package up on npm. Updates then follow the preset like any other dependency.
 - **The Chainguard Python builder and runtime images update together** in one pull request, so
   the virtual environment copied from the builder always matches the runtime's Python.
 - **Sluice's own image is left alone.** The reference deployment names
@@ -77,9 +74,10 @@ Repository rules on top of it:
 
 | Setting | Value |
 |---|---|
-| Branch protection on `main` | A pull request is required (no approvals); status checks `test` and `GitGuardian Security Checks` must pass on an up-to-date branch; no force pushes; no deletion; administrators exempt |
+| Branch protection on `main` | A pull request is required (no approvals); status checks `test`, `Lint / Workflows`, `Supply chain / Scan` and `GitGuardian Security Checks` must pass on an up-to-date branch; no force pushes; no deletion; administrators exempt |
 | Merging | Squash by convention; head branches are deleted on merge |
 | Workflow token | Read-only by default; workflows cannot approve pull requests |
+| Actions | Every action must be pinned to a full commit SHA; a pull request from a fork runs no workflow until the owner approves it |
 | Secret scanning and push protection | On |
 | Dependabot | Alerts on; security updates off, because Renovate raises them and both would duplicate every fix |
 
@@ -93,8 +91,8 @@ Third-party actions are pinned to commit SHAs with a version comment.
 | Workflow | Trigger | Does |
 |---|---|---|
 | `test.yml` | Every pull request | Job `test`: install from the lock, `ruff check`, `pytest`. Branch protection requires this job by name |
-| `supply-chain.yml` | Called by the publish workflow | Scans the locked third-party dependencies: OSV against `uv.lock` (with `osv-scanner.toml` as the allowlist) and `pip-audit`, both of which fail the workflow; Socket, which is advisory and skips itself when its secret is absent, as it is for pull requests opened by bots |
-| `docker-publish.yml` | Push to `main` | Runs the supply-chain scan, then builds and publishes the image |
+| `supply-chain.yml` | Every pull request, Mondays 13:00 UTC, and on demand | Calls the organization's shared scan (`chainringlabs/ci`, pinned to a commit) on the locked third-party dependencies. On a pull request OSV compares against `main` and fails only on a vulnerability the pull request introduces; the weekly run fails on any known vulnerability (OSV and `pip-audit`, both honouring `osv-scanner.toml`). Socket is advisory and skips itself when its secret is absent, as it is for pull requests opened by bots. Branch protection requires its check, `Supply chain / Scan` |
+| `docker-publish.yml` | Push to `main` | Runs the same shared scan in full (any known vulnerability fails it), then builds and publishes the image |
 | `ghcr-retention.yml` | Mondays 06:00 UTC, and on demand | Prunes the image package: keeps `latest` and the five most recent tagged versions, deletes untagged ones |
 
 An allowlisted vulnerability in `osv-scanner.toml` carries a reason and an expiry date.
@@ -148,6 +146,7 @@ container's name, `sluice`. The alert rules select that label and parse the JSON
 | Image verification | Signature, SBOM and provenance attested at publish | Publish unsigned | The host pulls `latest` unattended, so what it pulls should be provably this repository's build. |
 | Administrators and branch protection | Exempt | Bound | A sole maintainer bound by a required check has no way to repair that check. |
 | Where deployment lives | The host's configuration repository, from a reference kept here | Deploy from this repository | The host's containers, networks, mounts and alert rules are managed in one place; Sluice is one of them. |
+| Supply-chain scan | The organization's shared workflow, on pull requests, weekly and before publishing | This repository's own copy, run only before publishing | The copy fell behind the shared one, and a scan that runs only on `main` reports a vulnerable dependency after it has merged. |
 | Architectures | `linux/amd64` | Multi-architecture | One host. A second architecture doubles build time for nothing. |
 
 ## References

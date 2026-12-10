@@ -91,19 +91,6 @@ def test_renovate_leaves_sluices_own_image_alone():
     assert svc["image"] == "ghcr.io/tgrecojr/sluice:latest"
 
 
-# @spec DELIVERY-RENOVATE-005
-def test_renovate_tracks_the_socket_cli_pinned_in_the_scan():
-    (manager,) = renovate()["customManagers"]
-    assert manager["customType"] == "regex" and manager["datasourceTemplate"] == "npm"
-    path = ".github/workflows/supply-chain.yml"
-    assert any(re.search(p.strip("/"), path) for p in manager["managerFilePatterns"])
-    # Renovate's named groups are (?<name>...); Python spells them (?P<name>...).
-    (pattern,) = (s.replace("(?<", "(?P<") for s in manager["matchStrings"])
-    (found,) = re.finditer(pattern, (ROOT / path).read_text())
-    assert found["depName"] == "@socketsecurity/cli"
-    assert re.fullmatch(r"\d+\.\d+\.\d+", found["currentValue"])
-
-
 # @spec DELIVERY-CI-001
 def test_test_workflow_runs_the_gate_on_every_pull_request():
     wf = workflow("test.yml")
@@ -125,15 +112,15 @@ def test_every_outside_action_is_pinned_to_a_commit_sha():
 
 
 # @spec DELIVERY-CI-003
-def test_supply_chain_gates_on_osv_and_pip_audit_but_not_socket():
-    job = workflow("supply-chain.yml")["jobs"]["scan"]
-    by_name = {s.get("name", ""): s for s in steps(job)}
-    osv = next(s for n, s in by_name.items() if "OSV" in n)
-    audit = next(s for n, s in by_name.items() if "pip-audit" in n)
-    socket = next(s for n, s in by_name.items() if "Socket" in n)
-    assert "uv.lock" in json.dumps(osv) and not osv.get("continue-on-error")
-    assert not audit.get("continue-on-error")
-    assert socket["continue-on-error"] is True and "SOCKET_SECURITY_API_KEY" in socket["if"]
+def test_supply_chain_calls_the_shared_scan_on_pull_requests_and_weekly():
+    wf = workflow("supply-chain.yml")
+    assert {"pull_request", "schedule", "workflow_dispatch"} <= set(wf["on"])
+    (job,) = wf["jobs"].values()
+    assert re.fullmatch(
+        r"chainringlabs/ci/\.github/workflows/supply-chain\.yml@[0-9a-f]{40}", job["uses"]
+    )
+    assert job["with"]["socket-advisory"] is True
+    assert list(job["secrets"]) == ["SOCKET_SECURITY_API_KEY"]  # by name, never `inherit`
 
 
 # @spec DELIVERY-CI-004
@@ -141,7 +128,8 @@ def test_publish_runs_on_main_after_the_supply_chain_scan():
     wf = workflow("docker-publish.yml")
     assert wf["on"]["push"]["branches"] == ["main"]
     jobs = wf["jobs"]
-    scan = next(n for n, j in jobs.items() if "supply-chain.yml" in str(j.get("uses", "")))
+    shared = "chainringlabs/ci/.github/workflows/supply-chain.yml@"
+    scan = next(n for n, j in jobs.items() if str(j.get("uses", "")).startswith(shared))
     build = next(j for j in jobs.values() if "steps" in j)
     assert scan in ([build["needs"]] if isinstance(build["needs"], str) else build["needs"])
 

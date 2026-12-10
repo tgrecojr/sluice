@@ -20,14 +20,13 @@ scanning) are GitHub settings, not files; they are recorded in the design and ch
 - [x] **DELIVERY-RENOVATE-002**: `renovate.json` shall contain a package rule matching the package `duckdb` that sets `automerge` to `false`.
 - [x] **DELIVERY-RENOVATE-003**: `renovate.json` shall contain a package rule that puts every update of the two base images, `ghcr.io/chainringlabs/base/python` and `ghcr.io/chainringlabs/base/python-dev`, in one group.
 - [x] **DELIVERY-RENOVATE-004**: `renovate.json` shall contain a package rule matching the package `ghcr.io/tgrecojr/sluice` that sets `enabled` to `false`, and `docs/deploy/compose.yaml` shall name that image by the `latest` tag with no digest.
-- [x] **DELIVERY-RENOVATE-005**: `renovate.json` shall contain a custom manager whose pattern matches the Socket CLI version named in `supply-chain.yml` and that reads versions from npm.
 
 ## Workflows
 
 - [x] **DELIVERY-CI-001**: The `test` workflow shall run on every pull request and contain a job named `test` that checks the lock matches `pyproject.toml` (`uv lock --check`), installs from the lock (`uv sync --frozen`), and runs `ruff check` and `pytest`.
 - [x] **DELIVERY-CI-002**: Every action a workflow uses from outside this repository shall be referenced by a 40-character commit SHA.
-- [x] **DELIVERY-CI-003**: The supply-chain workflow shall scan `uv.lock` with OSV-Scanner and the exported locked dependencies with `pip-audit` as steps whose failure fails the workflow, and shall run the Socket scan only when its secret is present and without failing the workflow when it errors.
-- [x] **DELIVERY-CI-004**: The publish workflow shall run on a push to `main`, and its image build job shall require the supply-chain workflow to have succeeded.
+- [x] **DELIVERY-CI-003**: The supply-chain workflow shall run on every pull request, on a weekly schedule and on manual dispatch, and shall call the organization's shared supply-chain workflow (`chainringlabs/ci`) at a pinned commit, passing the Socket key by name and marking the Socket scan advisory.
+- [x] **DELIVERY-CI-004**: The publish workflow shall run on a push to `main`, and its image build job shall require a call to the same shared supply-chain workflow to have succeeded.
 - [x] **DELIVERY-CI-005**: The publish workflow shall build the image for `linux/amd64`, push it to `ghcr.io/tgrecojr/sluice` tagged `latest` and with the commit SHA, sign the pushed digest with cosign, and attest an SPDX SBOM and build provenance for that digest to the registry.
 - [x] **DELIVERY-CI-006**: The retention workflow shall run weekly and on manual dispatch, and shall keep the `latest` tag and the five most recent tagged versions of the `sluice` package and delete untagged versions.
 - [x] **DELIVERY-CI-007**: Every workflow shall declare its token permissions explicitly, granting write access only to the jobs that publish, sign or prune images.

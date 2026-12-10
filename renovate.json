@@ -3,19 +3,6 @@
   "extends": [
     "github>chainringlabs/renovate-config"
   ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Keep the pinned Socket CLI in the supply-chain scan current. Same rule as chainringlabs/ci uses for the shared scan.",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/.+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "npx -y (?<depName>@socketsecurity/cli)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
-      ],
-      "datasourceTemplate": "npm"
-    }
-  ],
   "packageRules": [
     {
       "description": "DuckDB is pinned exactly because a new version can change query results. Never automerged: a person upgrades it and compares the rebuilt tables against the existing ones first.",

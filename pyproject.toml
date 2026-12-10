@@ -11,7 +11,7 @@ dependencies = [
     # automerged (renovate.json), and checked against the existing tables.
     "duckdb==2.0.1",
     "pydantic==2.14.4",
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     "python-dotenv==1.2.4",
     "python-json-logger==4.2.0",
     # structlog renders tracebacks with rich. It is what lets the shared logger turn off

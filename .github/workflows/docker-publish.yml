@@ -16,9 +16,14 @@ permissions:
 jobs:
   supply-chain:
     name: Supply chain
-    # `./` rather than the newer `$/` form: actionlint 1.7.12 rejects `$/`.
-    # Both run supply-chain.yml from this same commit.
-    uses: ./.github/workflows/supply-chain.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+    # The same shared scan supply-chain.yml calls on pull requests. On a push
+    # it runs in absolute mode: any known vulnerability fails it.
+    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
+    with:
+      python-version: "3.15"
+      socket-advisory: true
     # By name: `inherit` would hand the called workflow every secret this
     # repository can see.
     secrets:
@@ -27,6 +32,7 @@ jobs:
   build-and-push:
     needs: supply-chain
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write

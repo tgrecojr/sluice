@@ -123,31 +123,44 @@ def test_supply_chain_calls_the_shared_scan_on_pull_requests_and_weekly():
     assert list(job["secrets"]) == ["SOCKET_SECURITY_API_KEY"]  # by name, never `inherit`
 
 
+SHARED = "chainringlabs/ci/.github/workflows/"
+
+
+def publish_jobs() -> tuple[str, dict]:
+    """The name of the scan job in the publish workflow, and the job that publishes."""
+    jobs = workflow("docker-publish.yml")["jobs"]
+
+    def calls(job: dict, name: str) -> bool:
+        return str(job.get("uses", "")).startswith(SHARED + name + "@")
+
+    scan = next(n for n, j in jobs.items() if calls(j, "supply-chain.yml"))
+    image = next(j for j in jobs.values() if calls(j, "docker-publish.yml"))
+    return scan, image
+
+
 # @spec DELIVERY-CI-004
 def test_publish_runs_on_main_after_the_supply_chain_scan():
     wf = workflow("docker-publish.yml")
     assert wf["on"]["push"]["branches"] == ["main"]
-    jobs = wf["jobs"]
-    shared = "chainringlabs/ci/.github/workflows/supply-chain.yml@"
-    scan = next(n for n, j in jobs.items() if str(j.get("uses", "")).startswith(shared))
-    build = next(j for j in jobs.values() if "steps" in j)
-    assert scan in ([build["needs"]] if isinstance(build["needs"], str) else build["needs"])
+    scan, image = publish_jobs()
+    assert scan in ([image["needs"]] if isinstance(image["needs"], str) else image["needs"])
 
 
 # @spec DELIVERY-CI-005, DELIVERY-IMAGE-004
-def test_publish_builds_signs_and_attests_the_image():
-    wf = workflow("docker-publish.yml")
-    build = next(j for j in wf["jobs"].values() if "steps" in j)
-    text = step_text(build)
-    raw = (WORKFLOWS / "docker-publish.yml").read_text()
-    assert (
-        "linux/amd64" in text
-        and "ghcr.io" in raw
-        and "tgrecojr/sluice" in raw.replace("${{ github.repository }}", "tgrecojr/sluice")
-    )
-    assert "type=raw,value=latest" in text and "type=sha" in text
-    assert "cosign sign" in text and "sbom" in text.lower() and "attest-build-provenance" in text
-    assert "SLUICE_GIT_SHA=${{ github.sha }}" in text
+def test_publish_calls_the_shared_workflow_with_its_permissions_and_the_commit():
+    _, image = publish_jobs()
+    assert re.fullmatch(re.escape(SHARED) + r"docker-publish\.yml@[0-9a-f]{40}", image["uses"])
+    # Building for linux/amd64, the tags, the signature and the attestations are
+    # the shared workflow's; what this repository controls is the call.
+    assert image["permissions"] == {
+        "contents": "read",
+        "packages": "write",
+        "id-token": "write",
+        "attestations": "write",
+        "artifact-metadata": "write",
+    }
+    assert "SLUICE_GIT_SHA=${{ github.sha }}" in image["with"]["build-args"].splitlines()
+    assert "secrets" not in image
 
 
 # @spec DELIVERY-CI-006

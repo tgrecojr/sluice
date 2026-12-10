@@ -6,12 +6,8 @@ on:
     branches:
       - main
 
-env:
-  REGISTRY: ghcr.io
-
-# Nothing is granted by default; the publishing job asks for what it needs.
-permissions:
-  contents: read
+# Nothing is granted by default; each job asks for what it needs.
+permissions: {}
 
 jobs:
   supply-chain:
@@ -20,7 +16,7 @@ jobs:
       contents: read
     # The same shared scan supply-chain.yml calls on pull requests. On a push
     # it runs in absolute mode: any known vulnerability fails it.
-    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
+    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@62e97a42d49867cac725c05a7f193ebde6b9b4fa # v2.2.0
     with:
       python-version: "3.15"
       socket-advisory: true
@@ -29,87 +25,22 @@ jobs:
     secrets:
       SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
-  build-and-push:
+  # The organization's shared publish workflow: builds for linux/amd64 without
+  # the Actions build cache, pushes ghcr.io/tgrecojr/sluice (`latest` and
+  # `sha-<short sha>`), signs the digest with cosign and attests an SPDX SBOM
+  # and build provenance. The signature names that workflow as the signer and
+  # this repository as the source.
+  image:
+    name: Image
     needs: supply-chain
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
       artifact-metadata: write
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata (tags, labels)
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
-
-      - name: Build and push image
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: Dockerfile
-          build-args: |
-            SLUICE_GIT_SHA=${{ github.sha }}
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          # No build cache on purpose: the published image is built from the
-          # lock file and the pinned base images alone, never from a cache an
-          # earlier run could have written.
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign image with cosign (keyless)
-        env:
-          IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${IMAGE}@${DIGEST}"
-
-      - name: Generate SBOM (SPDX)
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          image: ${{ env.REGISTRY }}/${{ github.repository }}@${{ steps.build.outputs.digest }}
-          format: spdx-json
-          output-file: sbom.spdx.json
-          upload-artifact: false
-          upload-release-assets: false
-
-      - name: Attest SBOM
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ github.repository }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          sbom-path: sbom.spdx.json
-          push-to-registry: true
-
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ github.repository }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
+    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@62e97a42d49867cac725c05a7f193ebde6b9b4fa # v2.2.0
+    with:
+      # Not a secret: build arguments are recorded in the image.
+      build-args: |
+        SLUICE_GIT_SHA=${{ github.sha }}

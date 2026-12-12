@@ -27,7 +27,7 @@ sluice = "sluice.cli:entry"
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "pytest-env==1.8.8",
+    "pytest-env==1.9.0",
     "pyyaml==6.0.4",
     "ruff==0.17.6",
 ]

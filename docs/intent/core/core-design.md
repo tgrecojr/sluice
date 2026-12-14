@@ -18,7 +18,8 @@ parts:
 
 Each table decides **how** it uses these: which bronze collections it reads, its dedup key and
 recency, which checks it carries and at what severity. Those choices are recorded in the
-table's own design under `docs/intent/silver/` or `docs/intent/gold/`. The core docs define
+table's own design under `docs/intent/silver/` or `docs/intent/gold/`, and so is the reason for
+any logic a table carries in place of a shared helper. The core docs define
 only what the shared code guarantees.
 
 The bronze files the lake helpers read are written outside this repository by WearStream, to

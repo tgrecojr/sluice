@@ -65,9 +65,9 @@ Ordered. The higher tenet wins a conflict.
   its own.
 - **Personal over general.** When a choice is between encoding this person's devices, dates
   and questions directly and making them configurable, encode them directly.
-- **Shared helpers, table-specific overrides.** Put reading, dedup, writing and check
-  behaviour in the shared helpers and have each table use them. Add table-specific logic only
-  where that table's data demands it, and write down why in the table's design doc.
+- **Shared helpers, table-specific overrides.** When behaviour could live in the shared
+  helpers or in one table, put it in the shared helpers; a table carries logic of its own only
+  where its data demands it.
 
 ## System Design
 

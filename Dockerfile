@@ -13,7 +13,7 @@
 # =============================================================================
 # Stage 1: Builder
 # =============================================================================
-FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:31e048dfefad236c903030b3027879d53e8ebd8eea07fd0cf8dd259c680cf8bc AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:9f3eeab5c129c622d950187d7f97fb0b7091d5fa046723d5c1001709b0811b38 AS builder
 
 USER root
 WORKDIR /app
@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # =============================================================================
 # Stage 2: Runtime (distroless)
 # =============================================================================
-FROM ghcr.io/chainringlabs/base/python:aged@sha256:1b04591af5f86d2919b4b065c74d34ad17f95d2fbc1d427a00d3716a9b2c1741
+FROM ghcr.io/chainringlabs/base/python:aged@sha256:ea8da0eebd0c6105286dfb7e69897f8df87cb49308dfa906ef44600b3dbe5e1f
 
 # The commit this image was built from; reported by `sluice version` and in every run's
 # sluice_run_started line.

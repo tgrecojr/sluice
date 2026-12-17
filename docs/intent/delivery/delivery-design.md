@@ -27,8 +27,9 @@ the commit and dependencies it was built from.
 
 Development only: `pytest`, `pytest-cov`, `pytest-env`, `pyyaml`, `ruff`.
 
-- Managed with uv: one `pyproject.toml`, one `uv.lock`, no requirements files. Python 3.15,
-  declared once as `requires-python`.
+- Managed with uv: one `pyproject.toml`, one `uv.lock`, no requirements files. Python 3.15:
+  `requires-python` sets the minimum, and `.python-version` pins the exact version CI and local
+  shells use.
 - Every dependency is pinned exactly (`==`).
 - **DuckDB upgrades are deliberate.** A new DuckDB can change query results, so its update is
   never merged automatically. A person builds the tables to a scratch root with the new

@@ -14,7 +14,7 @@ other users.
 
 ## Tech Stack
 
-- Language: Python 3.15, declared once as `requires-python` in `pyproject.toml`; managed with uv (one `pyproject.toml`, one `uv.lock`, no requirements files)
+- Language: Python 3.15; `requires-python` in `pyproject.toml` sets the minimum, and `.python-version` pins the exact version CI and local shells use; managed with uv (one `pyproject.toml`, one `uv.lock`, no requirements files)
 - Transforms: DuckDB over Parquet and raw JSON files; no transactional database
 - Config: pydantic-settings; logging: structlog
 - Lint and format: Ruff; tests: pytest with coverage

@@ -13,7 +13,7 @@
 # =============================================================================
 # Stage 1: Builder
 # =============================================================================
-FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:ad5a42224ff6c572d6c7370aa902976604b1feb3572899c41d3ded774a497b21 AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:4c61dd87ad071360d0e20300b582792acdf241620ca7ff2e94d9906ef783fb98 AS builder
 
 USER root
 WORKDIR /app
